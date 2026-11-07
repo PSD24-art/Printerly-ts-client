@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { fetchFn } from "../../utils/fetchFn";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAppDispatch } from "../../hooks/hooks";
 import { setUser } from "../../redux/authSlice";
 import { useDialog } from "../../Context/DialogueContext";
@@ -21,6 +21,7 @@ const CustomerRegister: React.FC = () => {
   const [errors, setErrors] = useState<FormErrors>({});
 
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useAppDispatch();
   const { alert } = useDialog();
 
@@ -84,7 +85,15 @@ const CustomerRegister: React.FC = () => {
         dispatch(setUser(data.user));
       }
 
-      navigate("/dashboard/customer");
+      const from = location.state?.from;
+      console.log("From object: ", from);
+
+      const redirectTo =
+        from?.pathname?.startsWith("/") && !from.pathname.startsWith("//")
+          ? `${from.pathname}`
+          : `/dashboard/${data.user.role}`;
+
+      navigate(redirectTo, { replace: true });
     } catch (e) {
       console.error("Customer registration failed:", e);
 
@@ -228,6 +237,19 @@ const CustomerRegister: React.FC = () => {
               )}
             </button>
           </form>
+          <p className="mt-5 text-center text-s text-slate-400">
+            Already Customer?{" "}
+            <span
+              className="text-blue-500 hover:underline-offset-3 hover:underline hover:cursor-pointer"
+              onClick={() =>
+                navigate("/login", {
+                  state: location.state,
+                })
+              }
+            >
+              Login
+            </span>
+          </p>
         </div>
 
         <p className="mt-5 text-center text-xs text-slate-400">

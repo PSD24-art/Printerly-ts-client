@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../hooks/hooks";
 import { fetchFn } from "../../utils/fetchFn";
 import { logout } from "../../redux/authSlice";
+import { clearFiles } from "../../redux/selectedFilesSlice";
 
 const Navbar = () => {
   const location = useLocation();
@@ -22,13 +23,15 @@ const Navbar = () => {
       await fetchFn("/auth/logout", {
         method: "POST",
       });
-
+      sessionStorage.removeItem("pendingOrder");
+      dispatch(clearFiles());
       dispatch(logout());
       navigate("/home");
     } catch (error) {
       console.log("Logout failed:", error);
     }
   };
+
   let user = useAppSelector((state) => state.auth.user);
 
   return (
@@ -76,7 +79,7 @@ const Navbar = () => {
               <Button variant="ghost" onClick={() => navigate("/login")}>
                 Login
               </Button>
-              <Button onClick={() => navigate("register/customer")} variant="primary">
+              <Button onClick={() => navigate("/dashboard/customer")} variant="primary">
                 Find a Print Shop
               </Button>
             </div>

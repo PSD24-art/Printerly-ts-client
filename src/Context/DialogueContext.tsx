@@ -6,7 +6,7 @@ type DialogType = "confirm" | "alert" | "warning" | "danger";
 interface DialogOptions {
   type: DialogType;
   title: string;
-  message: string;
+  message: string | ReactNode;
   confirmText?: string;
   cancelText?: string;
 }

@@ -1,11 +1,12 @@
 import { AlertTriangle, CircleAlert, Info, X } from "lucide-react";
+import type { ReactNode } from "react";
 
 export type DialogType = "confirm" | "alert" | "warning" | "danger";
 
 interface ConfirmDialogProps {
   type: DialogType;
   title: string;
-  message: string;
+  message: string | ReactNode;
   confirmText?: string;
   cancelText?: string;
   onConfirm: () => void;
@@ -75,7 +76,7 @@ const ConfirmDialog = ({
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-semibold text-slate-900">{title}</h2>
 
-            <p className="mt-1.5 text-sm leading-5 text-slate-500">{message}</p>
+            <div className="mt-1.5 text-sm leading-5 text-slate-500">{message}</div>
           </div>
 
           <button

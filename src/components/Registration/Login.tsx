@@ -1,20 +1,23 @@
 import React, { useState } from "react";
 import { fetchFn } from "../../utils/fetchFn";
 import safeAsync from "../../utils/safeAsync";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAppDispatch } from "../../hooks/hooks";
 import { setUser } from "../../redux/authSlice";
 import { useDialog } from "../../Context/DialogueContext";
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useAppDispatch();
   const { alert } = useDialog();
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
+
   const handleLogin = async () => {
     const requestBody = { email, password };
+
     if (!email.includes("@")) {
       alert({
         title: "Invalid Credentials",
@@ -24,12 +27,14 @@ const Login: React.FC = () => {
     }
 
     setLoading(true);
+
     const [data, err] = await safeAsync(
       fetchFn("/auth/login", {
         method: "POST",
         body: requestBody,
       }),
     );
+
     setLoading(false);
 
     if (err) {
@@ -41,7 +46,12 @@ const Login: React.FC = () => {
       dispatch(setUser(data.user));
     }
 
-    navigate(`/dashboard/${data.user.role}`);
+    const from = location.state?.from;
+    const redirectTo =
+      from?.pathname?.startsWith("/") && !from.pathname.startsWith("//")
+        ? `${from.pathname}`
+        : `/dashboard/${data.user.role}`;
+    navigate(redirectTo, { replace: true });
   };
 
   return (

@@ -22,7 +22,7 @@ const Footer = () => {
               <li>
                 <p
                   onClick={() => {
-                    navigate("/register/customer");
+                    navigate("/dashboard/customer");
                   }}
                   className="hover:cursor-pointer hover:text-white transition-colors"
                 >
@@ -34,6 +34,16 @@ const Footer = () => {
                 <a href="#forCustomers" className="hover:text-white transition-colors">
                   How It Works
                 </a>
+              </li>
+              <li>
+                <p
+                  onClick={() => {
+                    navigate("/register/customer");
+                  }}
+                  className="hover:cursor-pointer hover:text-white transition-colors"
+                >
+                  Customer Register
+                </p>
               </li>
             </ul>
           </div>

@@ -306,7 +306,9 @@ const CustomerDashboard: React.FC = () => {
                         <Store size={18} />
                       </div>
 
-                      <h3 className="break-words text-sm font-semibold text-slate-900 sm:text-base">{shop.shopName}</h3>
+                      <h3 className="wrap-break-word text-sm font-semibold text-slate-900 sm:text-base">
+                        {shop.shopName}
+                      </h3>
                     </div>
 
                     <span className="shrink-0 rounded-md bg-emerald-50 px-2 py-1 text-[10px] font-medium text-emerald-700 sm:text-xs">
