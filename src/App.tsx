@@ -13,6 +13,7 @@ import IndividualShop from "./pages/IndividualShop";
 import Navbar from "./components/Utility/Navbar";
 import Footer from "./components/Utility/Footer";
 import Home from "./pages/Home";
+import DomainRedirect from "./Domain/DomainRedirect";
 function App() {
   const dispatch = useAppDispatch();
   useEffect(() => {
@@ -21,6 +22,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-[#f6f8fb] font-sans text-slate-900 selection:bg-indigo-100 selection:text-indigo-900">
+      <DomainRedirect />
       <Navbar />
 
       <main className="pt-20 ">
