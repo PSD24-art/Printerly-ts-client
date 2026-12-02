@@ -13,6 +13,7 @@ import IndividualShop from "./pages/IndividualShop";
 import Navbar from "./components/Utility/Navbar";
 import Footer from "./components/Utility/Footer";
 import Home from "./pages/Home";
+import Notfound from "./components/Utility/Notfound";
 import DomainRedirect from "./Domain/DomainRedirect";
 function App() {
   const dispatch = useAppDispatch();
@@ -43,6 +44,7 @@ function App() {
           <Route path="/dashboard/shopkeeper" element={<ShopkeeperDashboard />} />
 
           <Route path="/customer/shop/:shopId" element={<IndividualShop />} />
+          <Route path="*" element={<Notfound />} />
         </Routes>
       </main>
 
