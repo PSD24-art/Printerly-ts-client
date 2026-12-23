@@ -5,11 +5,24 @@ import safeAsync from "../utils/safeAsync";
 import { fetchFn } from "../utils/fetchFn";
 import { getPdfPageCount } from "../utils/pdf";
 import calculatePrice, { type PrintConfig } from "../utils/calculatePrice";
-import type { PriceBreakdown, SelectedFile, ShopDetails } from "../types/individualShop";
+import type { PriceBreakdown, SelectedFile, ShopDetails } from "../types/shopPricing.types";
 import { useAppDispatch, useAppSelector } from "../hooks/hooks";
 import { useDialog } from "../Context/DialogueContext";
 import { addFiles, updateFile, removeFile, clearFiles } from "../redux/selectedFilesSlice";
+import type { Shop } from "../types/shop.types";
+import type { Order } from "../types/shopkeeperDash";
 
+interface ShopResponse {
+  success: boolean;
+  message: string;
+  shop: Shop;
+}
+
+interface PlacedOrderRes {
+  success: boolean;
+  message: string;
+  order: Order;
+}
 const ShopOrderPage: React.FC = () => {
   const user = useAppSelector((state) => state.auth.user);
   const dispatch = useAppDispatch();
@@ -67,7 +80,7 @@ const ShopOrderPage: React.FC = () => {
       setLoading(true);
 
       const [data, err] = await safeAsync(
-        fetchFn(`/customer/shop/${shopId}`, {
+        fetchFn<ShopResponse>(`/customer/shop/${shopId}`, {
           method: "GET",
         }),
       );
@@ -77,7 +90,7 @@ const ShopOrderPage: React.FC = () => {
         navigate(-1);
         return;
       }
-
+      console.log("Shop data: ", data);
       setShop(data.shop);
       setLoading(false);
     };
@@ -347,16 +360,18 @@ const ShopOrderPage: React.FC = () => {
       });
 
       const [data, err] = await safeAsync(
-        fetchFn("/customer/order", {
+        fetchFn<PlacedOrderRes>("/customer/order", {
           method: "POST",
           body: formData,
         }),
       );
 
       if (err || !data?.success) {
-        alert(data?.message || "Order placement failed.");
+        alert({ title: "Order failed!", message: data?.message || "Order placement failed." });
         return;
       }
+
+      console.log("From placed order: ", err, data);
       setPrintConfig(defaultPrintConfig);
       sessionStorage.removeItem("pendingOrder");
       dispatch(clearFiles());

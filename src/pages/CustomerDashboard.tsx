@@ -6,39 +6,8 @@ import { useAppSelector } from "../hooks/hooks";
 import { useGeolocation } from "../utils/getGeoLocation";
 import safeAsync from "../utils/safeAsync";
 import { fetchFn } from "../utils/fetchFn";
-
-interface Shop {
-  _id: string;
-  shopName: string;
-  address: string;
-  openingHours?: string;
-  locationUrl: string;
-}
-
-interface ResponseObj {
-  success: boolean;
-  message: string;
-  shops?: Shop[];
-}
-
-interface CustomerOrder {
-  _id: string;
-  otp?: number;
-  status?: string;
-  totalPrice?: number;
-  createdAt?: string;
-  shopName?: string;
-  shop?: {
-    shopName?: string;
-    locationUrl?: string;
-  };
-}
-
-interface CustomerOrdersResponse {
-  success: boolean;
-  message: string;
-  orders?: CustomerOrder[];
-}
+import type { Shop, ShopResponse } from "../types/shop.types";
+import type { CustomerOrder, CustomerOrdersResponse } from "../types/order.types";
 
 const getStatusStyle = (status?: string) => {
   switch (status?.toLowerCase()) {
@@ -87,7 +56,7 @@ const CustomerDashboard: React.FC = () => {
       setShopsError("");
 
       const [data, err] = await safeAsync(
-        fetchFn<ResponseObj>(`/customer/shoplist?latitude=${latitude}&longitude=${longitude}`, { method: "GET" }),
+        fetchFn<ShopResponse>(`/customer/shoplist?latitude=${latitude}&longitude=${longitude}`, { method: "GET" }),
       );
 
       if (cancelled) return;
@@ -97,7 +66,6 @@ const CustomerDashboard: React.FC = () => {
         setShopsLoading(false);
         return;
       }
-      console.log(data.shops);
       setShops(data.shops ?? []);
       setShopsLoading(false);
     }
@@ -136,7 +104,6 @@ const CustomerDashboard: React.FC = () => {
         setOrdersLoading(false);
         return;
       }
-      console.log("Get orders", data);
       setOrders(data.orders ?? []);
       setOrdersLoading(false);
     }
@@ -188,7 +155,7 @@ const CustomerDashboard: React.FC = () => {
         <header className="mb-5 sm:mb-7">
           <p className="text-xs font-medium text-indigo-600 sm:text-sm">Customer Dashboard</p>
 
-          <h1 className="mt-1 break-words text-lg font-semibold tracking-tight text-slate-900 sm:text-2xl lg:text-3xl">
+          <h1 className="mt-1 wrap-break text-lg font-semibold tracking-tight text-slate-900 sm:text-2xl lg:text-3xl">
             Welcome, {user?.email || "Customer"}
           </h1>
 
@@ -437,7 +404,7 @@ const CustomerDashboard: React.FC = () => {
                             </p>
 
                             <p className="mt-1 truncate text-xs text-slate-500">
-                              {order.shopName || order.shop?.shopName || "Print shop"}
+                              {order.shop.shopName || order.shop?.shopName || "Print shop"}
                             </p>
                           </div>
 

@@ -65,13 +65,13 @@ export interface ShopRes {
 export interface OrderRes {
   success: boolean;
   message: string;
-  orders: any[];
+  orders: Order[];
 }
 
 export interface FileRes {
   success: boolean;
   message: string;
-  files: any[];
+  files: File[];
 }
 
 type colorMode = "black_white" | "color";
@@ -96,23 +96,19 @@ interface PrintSettings {
 }
 
 export interface Order {
-  _id?: string;
-  customer?:
-    | string
-    | {
-        _id: string;
-        name: string;
-        email: string;
-      };
-  shop?: string;
-  files?: string[];
+  _id: string;
+  customer: {
+    _id: string;
+    name: string;
+    email: string;
+  };
+  shop: string;
   placedAt?: Date;
-  status?: status;
-  printSettings?: PrintSettings;
-  totalPrice?: number;
-  paymentStatus?: paymentStatus;
-  deliveryType?: deliveryType;
-  notes?: string;
+  status: status;
+  printSettings: PrintSettings;
+  totalPrice: number;
+  paymentStatus: paymentStatus;
+  deliveryType: deliveryType;
   otp?: number;
 }
 
@@ -141,12 +137,8 @@ export interface Shop {
 
 export interface File {
   _id: string;
-
-  originalName?: string;
-  orderId?: string;
-  uploadedBy?: string;
-  storageKey?: string;
-  fileType?: string;
-  fileSize?: number;
-  pages?: number;
+  originalName: string;
+  fileType: string;
+  fileSize: number;
+  pages: number;
 }

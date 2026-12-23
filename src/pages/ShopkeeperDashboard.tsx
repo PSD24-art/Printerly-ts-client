@@ -41,8 +41,8 @@ const ShopkeeperDashboard: React.FC = () => {
   const [orderAction, setOrderAction] = useState<"accepting" | "rejecting" | "completing" | null>(null);
 
   const [shop, setShop] = useState<Shop | null>(null);
-  const [orders, setOrders] = useState<Order[] | []>([]);
-  const [selectedOrder, setSelectedOrder] = useState<Order>();
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
 
   const [files, setFiles] = useState<File[] | []>([]);
   const [filesLoading, setFilesLoading] = useState(false);
@@ -101,6 +101,7 @@ const ShopkeeperDashboard: React.FC = () => {
       }
     };
   }, [selectedFile?._id]);
+
   //getorders utility
   const getOrders = useCallback(async () => {
     const [data, err] = await safeAsync(fetchFn<OrderRes>("/shopkeeper/orders"));
@@ -114,14 +115,13 @@ const ShopkeeperDashboard: React.FC = () => {
       console.log("Unable to fetch orders");
       return;
     }
-
+    console.log("Orders data: ", data);
     setOrders(data.orders);
 
     // Select the first order only if there isn't already a selection.
     setSelectedOrder((current) => {
-      if (current) return current;
-
-      return data.orders.length > 0 ? data.orders[0] : null;
+      if (current !== null) return current;
+      return data.orders.find((order) => order.status === "Pending") || null;
     });
   }, []);
 
@@ -238,7 +238,8 @@ const ShopkeeperDashboard: React.FC = () => {
       setOrderAction(null);
     }
   };
-  //Update orders
+
+  //Fetch orders and Shop
   useEffect(() => {
     async function getShop() {
       const [data, err] = await safeAsync(fetchFn<ShopRes>("/shopkeeper/shop"));
@@ -252,7 +253,7 @@ const ShopkeeperDashboard: React.FC = () => {
         console.log("Unable to fetch shop details");
         return;
       }
-
+      console.log("ShopsRes: ", data.shop);
       setShop(data.shop);
     }
 
@@ -303,6 +304,7 @@ const ShopkeeperDashboard: React.FC = () => {
         return;
       }
 
+      console.log("Files: ", data.files);
       setFiles(data.files);
       setFilesLoading(false);
     }

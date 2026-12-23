@@ -15,6 +15,8 @@ import Footer from "./components/Utility/Footer";
 import Home from "./pages/Home";
 import Notfound from "./components/Utility/Notfound";
 import DomainRedirect from "./Domain/DomainRedirect";
+import ProtectedRoute from "./utils/ProtectedRoute";
+
 function App() {
   const dispatch = useAppDispatch();
   useEffect(() => {
@@ -24,8 +26,8 @@ function App() {
   return (
     <div className="min-h-screen bg-[#f6f8fb] font-sans text-slate-900 selection:bg-indigo-100 selection:text-indigo-900">
       <DomainRedirect />
-      <Navbar />
 
+      <Navbar />
       <main className="pt-20 ">
         <Routes>
           <Route path="/" element={<Home />} />
@@ -39,9 +41,15 @@ function App() {
 
           <Route path="/dashboard/customer" element={<CustomerDashboard />} />
 
-          <Route path="/dashboard/admin" element={<AdminDashBoard />} />
+          {/*Admin protected route*/}
+          <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
+            <Route path="/dashboard/admin" element={<AdminDashBoard />} />
+          </Route>
 
-          <Route path="/dashboard/shopkeeper" element={<ShopkeeperDashboard />} />
+          {/*Shopkeepers protected route*/}
+          <Route element={<ProtectedRoute allowedRoles={["shopkeeper"]} />}>
+            <Route path="/dashboard/shopkeeper" element={<ShopkeeperDashboard />} />
+          </Route>
 
           <Route path="/customer/shop/:shopId" element={<IndividualShop />} />
           <Route path="*" element={<Notfound />} />
