@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import safeAsync from "../utils/safeAsync";
 import { fetchFn } from "../utils/fetchFn";
 import { useDialog } from "../Context/DialogueContext";
@@ -30,6 +30,9 @@ import {
 import { getStatusStyle } from "../utils/getStatusStyles";
 
 const ShopkeeperDashboard: React.FC = () => {
+  //audio state
+  const orderSoundRef = useRef<HTMLAudioElement | null>(null);
+  const [soundEnabled, setSoundEnabled] = useState(false);
   //dialogue imports
   const { alert, confirm, danger } = useDialog();
   //pdf states
@@ -50,6 +53,24 @@ const ShopkeeperDashboard: React.FC = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const [searchQuery, setSearchQuery] = useState("");
+
+  //sound activation handler
+  const enableNotificationSound = async () => {
+    const audio = orderSoundRef.current;
+    if (!audio) return;
+
+    try {
+      audio.currentTime = 0;
+      audio.volume = 1;
+
+      await audio.play();
+
+      setSoundEnabled(true);
+    } catch (error) {
+      console.error("Unable to enable notification sound:", error);
+      setSoundEnabled(false);
+    }
+  };
 
   //get pdfURL using blob
   useEffect(() => {
@@ -139,12 +160,14 @@ const ShopkeeperDashboard: React.FC = () => {
 
       getOrders();
 
-      //Audio sound
-      const audio = new Audio("/sounds/new-order.mp3");
+      if (soundEnabled && orderSoundRef.current) {
+        const audio = orderSoundRef.current;
+        audio.currentTime = 0;
 
-      audio.play().catch((err) => {
-        console.log("Unable to play notification sound:", err);
-      });
+        audio.play().catch((err) => {
+          console.error("Unable to play notification sound:", err);
+        });
+      }
     };
 
     socket.on("connect", handleConnect);
@@ -160,7 +183,7 @@ const ShopkeeperDashboard: React.FC = () => {
 
       socket.disconnect();
     };
-  }, [getOrders]);
+  }, [getOrders, soundEnabled]);
 
   const handleOrderAction = async (action: OrderActionType) => {
     if (!selectedOrder?._id || orderAction) return;
@@ -333,6 +356,7 @@ const ShopkeeperDashboard: React.FC = () => {
 
   return (
     <div className="h-[calc(100vh-60px)] overflow-hidden bg-[#f6f8fb]">
+      <audio ref={orderSoundRef} src="/sounds/new-order.mp3" preload="auto" />
       <main className="mx-auto flex h-full max-w-[1500px] flex-col px-5 py-4 lg:px-6">
         {/* =====================================================
             COMPACT PAGE TOOLBAR
@@ -370,6 +394,18 @@ const ShopkeeperDashboard: React.FC = () => {
               <span className="font-semibold text-slate-800">{orders.length}</span>
             </div>
           </div>
+          <button
+            type="button"
+            onClick={enableNotificationSound}
+            className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+              soundEnabled
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+            }`}
+          >
+            <span className={`h-2 w-2 rounded-full ${soundEnabled ? "bg-emerald-500" : "bg-slate-400"}`} />
+            {soundEnabled ? "Sound enabled" : "Enable order sound"}
+          </button>
         </div>
 
         {/* =====================================================
