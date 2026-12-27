@@ -9,7 +9,6 @@ interface ProtectedRouteProps {
 
 const ProtectedRoute = ({ allowedRoles }: ProtectedRouteProps) => {
   const { loading, user } = useAppSelector((state) => state.auth);
-  console.log("user from protected route: ", user);
   if (loading) {
     return <h1>Loading session details</h1>;
   }

@@ -47,6 +47,7 @@ const CustomerDashboard: React.FC = () => {
 
   // Fetch nearby shops.
   useEffect(() => {
+    //need to work and think on this return
     if (latitude == null || longitude == null) return;
 
     let cancelled = false;

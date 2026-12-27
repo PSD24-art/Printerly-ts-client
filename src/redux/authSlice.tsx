@@ -61,7 +61,6 @@ export const authSlice = createSlice({
         state.user = action.payload;
         state.loading = false;
         state.isAuthenticated = true;
-        console.log("User rehydrated successfully: ", state.user);
       })
       .addCase(getCurrentUser.rejected, (state, action) => {
         state.loading = false;

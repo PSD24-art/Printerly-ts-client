@@ -115,7 +115,6 @@ const ShopkeeperDashboard: React.FC = () => {
       console.log("Unable to fetch orders");
       return;
     }
-    console.log("Orders data: ", data);
     setOrders(data.orders);
 
     // Select the first order only if there isn't already a selection.
@@ -135,32 +134,33 @@ const ShopkeeperDashboard: React.FC = () => {
       console.log("Disconnected from Socket.IO");
     };
 
+    const handleNewOrder = (data: { orderId: string; shopId: string }) => {
+      console.log("New order received:", data);
+
+      getOrders();
+
+      //Audio sound
+      const audio = new Audio("/sounds/new-order.mp3");
+
+      audio.play().catch((err) => {
+        console.log("Unable to play notification sound:", err);
+      });
+    };
+
     socket.on("connect", handleConnect);
     socket.on("disconnect", handleDisconnect);
+    socket.on("new-order", handleNewOrder);
 
     socket.connect();
 
     return () => {
       socket.off("connect", handleConnect);
       socket.off("disconnect", handleDisconnect);
+      socket.off("new-order", handleNewOrder);
+
       socket.disconnect();
     };
-  }, []);
-
-  //new order listener effect for socket
-  useEffect(() => {
-    const handleNewOrder = (data: { orderId: string; shopId: string }) => {
-      console.log("New order received:", data);
-      getOrders();
-    };
-
-    socket.on("new-order", handleNewOrder);
-
-    return () => {
-      socket.off("new-order", handleNewOrder);
-    };
   }, [getOrders]);
-  //handle Order status
 
   const handleOrderAction = async (action: OrderActionType) => {
     if (!selectedOrder?._id || orderAction) return;
@@ -253,28 +253,12 @@ const ShopkeeperDashboard: React.FC = () => {
         console.log("Unable to fetch shop details");
         return;
       }
-      console.log("ShopsRes: ", data.shop);
       setShop(data.shop);
     }
 
     getShop();
     getOrders();
   }, []);
-
-  useEffect(() => {
-    const handleNewOrder = (data: { orderId: string; shopId: string }) => {
-      console.log("New order received:", data);
-
-      // Fetch the latest orders using your existing function.
-      getOrders();
-    };
-
-    socket.on("new-order", handleNewOrder);
-
-    return () => {
-      socket.off("new-order", handleNewOrder);
-    };
-  }, [getOrders]);
 
   /*
    * Fetch files whenever selected order changes
@@ -304,7 +288,6 @@ const ShopkeeperDashboard: React.FC = () => {
         return;
       }
 
-      console.log("Files: ", data.files);
       setFiles(data.files);
       setFilesLoading(false);
     }
