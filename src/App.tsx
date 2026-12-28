@@ -16,7 +16,6 @@ import Home from "./pages/Home";
 import Notfound from "./components/Utility/Notfound";
 import DomainRedirect from "./Domain/DomainRedirect";
 import ProtectedRoute from "./utils/ProtectedRoute";
-import { PrinterlyQRCard } from "./components/Utility/PrinterlyQRCard";
 
 function App() {
   const dispatch = useAppDispatch();
