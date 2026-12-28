@@ -11,17 +11,21 @@ const Login: React.FC = () => {
   const location = useLocation();
   const dispatch = useAppDispatch();
   const { alert } = useDialog();
-  const [email, setEmail] = useState<string>("");
+  const [username, setUsername] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
 
-  const handleLogin = async () => {
-    const requestBody = { email, password };
+  const handleLogin = async (e: React.SyntheticEvent) => {
+    e.preventDefault();
+    const trimmedUsername = username.trim();
 
-    if (!email.includes("@")) {
+    const isValidEmail = trimmedUsername.includes("@");
+    const isValidMobile = /^\d{10}$/.test(trimmedUsername);
+
+    if ((!isValidEmail && !isValidMobile) || !password) {
       alert({
         title: "Invalid Credentials",
-        message: "Please cross check your credentials before hitting login..",
+        message: "Please enter a valid email or 10-digit mobile number and password.",
       });
       return;
     }
@@ -31,7 +35,7 @@ const Login: React.FC = () => {
     const [data, err] = await safeAsync(
       fetchFn("/auth/login", {
         method: "POST",
-        body: requestBody,
+        body: { username: trimmedUsername, password },
       }),
     );
 
@@ -56,7 +60,7 @@ const Login: React.FC = () => {
 
   return (
     <div className="bg-slate-50 h-[70vh] w-full max-w-md mx-auto">
-      <div className="mt-20 bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm">
+      <form onSubmit={handleLogin} className="mt-20 bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm">
         <div className="mb-7">
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">Welcome back!</h1>
           <p className="mt-2 text-sm text-slate-500">Login to continue to Printerly</p>
@@ -64,17 +68,18 @@ const Login: React.FC = () => {
 
         <div className="space-y-4">
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-1.5">
-              Email
+            <label htmlFor="username" className="block text-sm font-medium text-slate-700 mb-1.5">
+              Email or Mobile Number
             </label>
 
             <input
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              type="email"
-              name="email"
-              id="email"
-              placeholder="Enter your email"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              type="text"
+              name="username"
+              id="username"
+              autoComplete="username"
+              placeholder="Enter email or 10-digit mobile number"
               className="w-full px-4 py-3 text-sm text-slate-900 bg-white border border-slate-200 rounded-xl outline-none transition-all placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
             />
           </div>
@@ -90,6 +95,7 @@ const Login: React.FC = () => {
               type="password"
               name="password"
               id="password"
+              autoComplete="current-password"
               placeholder="Enter your password"
               className="w-full px-4 py-3 text-sm text-slate-900 bg-white border border-slate-200 rounded-xl outline-none transition-all placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
             />
@@ -97,12 +103,13 @@ const Login: React.FC = () => {
         </div>
 
         <button
-          onClick={handleLogin}
-          className={` w-full mt-6 inline-flex items-center justify-center px-5 py-3 text-sm font-semibold text-white rounded-xl shadow-sm transition-all hover:bg-indigo-700 active:scale-[0.98] focus:outline-none focus:ring-4 focus:ring-indigo-500/20 ${!loading ? "bg-indigo-600" : "bg-indigo-400"}`}
+          type="submit"
+          disabled={loading}
+          className={`w-full mt-6 inline-flex items-center justify-center px-5 py-3 text-sm font-semibold text-white rounded-xl shadow-sm transition-all hover:bg-indigo-700 active:scale-[0.98] focus:outline-none focus:ring-4 focus:ring-indigo-500/20 disabled:cursor-not-allowed ${!loading ? "bg-indigo-600" : "bg-indigo-400"}`}
         >
           {loading ? "Logging You in.." : "Login"}
         </button>
-      </div>
+      </form>
     </div>
   );
 };

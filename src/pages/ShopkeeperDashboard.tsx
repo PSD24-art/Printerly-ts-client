@@ -18,6 +18,8 @@ import {
   LoaderCircle,
   QrCode,
   KeyRound,
+  RefreshCw,
+  Copy,
 } from "lucide-react";
 import {
   orderActionConfig,
@@ -33,6 +35,8 @@ import { getStatusStyle } from "../utils/getStatusStyles";
 import { PrinterlyQRCard } from "../components/Utility/PrinterlyQRCard";
 
 const ShopkeeperDashboard: React.FC = () => {
+  //Orders Loading
+  const [ordersLoading, setOrdersLoading] = useState<boolean>(false);
   //QR code
   const [seeQr, setSeeQr] = useState<boolean>(false);
   //audio state
@@ -128,23 +132,22 @@ const ShopkeeperDashboard: React.FC = () => {
     };
   }, [selectedFile?._id]);
 
-  //getorders utility
   const getOrders = useCallback(async () => {
-    const [data, err] = await safeAsync(fetchFn<OrderRes>("/shopkeeper/orders"));
+    try {
+      setOrdersLoading(true);
 
-    if (err) {
-      console.log("Unable to fetch orders", err);
-      return;
-    }
+      const [data, err] = await safeAsync(fetchFn<OrderRes>("/shopkeeper/orders"));
 
-    if (!data?.success) {
-      console.log("Unable to fetch orders");
-      return;
+      if (err || !data?.success) {
+        console.log("Unable to fetch orders", err);
+        return;
+      }
+
+      setOrders(data.orders);
+    } finally {
+      setOrdersLoading(false);
     }
-    console.log(data.orders);
-    setOrders(data.orders);
   }, []);
-
   //socket
   useEffect(() => {
     const handleConnect = () => {
@@ -240,10 +243,20 @@ const ShopkeeperDashboard: React.FC = () => {
 
       setOrders((prevOrders) => prevOrders.map((order) => (order._id === updatedOrder._id ? updatedOrder : order)));
 
-      setSelectedOrder(updatedOrder);
+      if (action === "accepting") {
+        // Keep the accepted order selected.
+        setSelectedOrder(updatedOrder);
+      } else {
+        // Select the next order from the current active orders.
+        const nextActiveOrder = orders.find(
+          (order) => order._id !== updatedOrder._id && order.status?.toLowerCase() !== "completed",
+        );
+
+        setSelectedOrder(nextActiveOrder ?? null);
+      }
 
       if (action === "completing") {
-        setOrderTab("completed");
+        setOrderTab("active");
         setSearchQuery("");
       }
 
@@ -493,7 +506,20 @@ const ShopkeeperDashboard: React.FC = () => {
             <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-2.5">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Recent orders</span>
 
-              <span className="text-[10px] font-medium text-slate-400">{filteredOrders.length}</span>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-medium text-slate-400">{filteredOrders.length} orders</span>
+
+                <button
+                  type="button"
+                  onClick={getOrders}
+                  disabled={ordersLoading}
+                  aria-label="Refresh orders"
+                  title="Refresh orders"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-indigo-50 hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <RefreshCw size={14} className={ordersLoading ? "animate-spin" : ""} />
+                </button>
+              </div>
             </div>
 
             {/* Orders */}
@@ -637,7 +663,7 @@ const ShopkeeperDashboard: React.FC = () => {
                             type="button"
                             onClick={() => handleOrderAction("completing")}
                             disabled={orderAction !== null}
-                            className="flex h-9 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="hover:cursor-pointer flex h-9 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             {orderAction === "completing" ? (
                               <>
@@ -974,6 +1000,45 @@ const ShopkeeperDashboard: React.FC = () => {
 
                   <p className="mt-0.5 text-[11px] text-slate-500">{selectedFile.pages || 0} pages</p>
                 </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50/80 px-3 py-2.5 shadow-sm">
+                <span className="mr-1 text-[10px] font-bold uppercase tracking-wider text-blue-700">
+                  Print Settings
+                </span>
+
+                {[
+                  {
+                    icon: <Copy size={14} />,
+                    label: `${selectedOrder?.printSettings?.copies} Copies`,
+                  },
+                  {
+                    icon: <FileText size={14} />,
+                    label: `${selectedOrder?.printSettings?.printSide} Sided`,
+                  },
+                  {
+                    icon: null,
+                    label: selectedOrder?.printSettings?.pageSize,
+                  },
+                  {
+                    icon: null,
+                    label: selectedOrder?.printSettings?.colorMode,
+                  },
+                ].map((setting, index) => (
+                  <span
+                    key={index}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold shadow-sm ${
+                      setting.label === "color"
+                        ? "border-blue-300 bg-blue-600 text-white"
+                        : "border-blue-100 bg-white text-slate-800"
+                    }`}
+                  >
+                    {setting.icon}
+                    {String(setting.label ?? "")
+                      .replace(/_/g, " ")
+                      .replace(/\b\w/g, (char) => char.toUpperCase())}
+                  </span>
+                ))}
               </div>
 
               <button

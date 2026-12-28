@@ -307,15 +307,7 @@ const ShopOrderPage: React.FC = () => {
               </span>
             </div>
 
-            <div className="flex justify-between">
-              <span className="text-slate-500">Binding</span>
-              <span className="font-medium">{printConfig.binding ? "Yes" : "No"}</span>
-            </div>
-
-            <div className="flex justify-between">
-              <span className="text-slate-500">Lamination</span>
-              <span className="font-medium">{printConfig.lamination ? "Yes" : "No"}</span>
-            </div>
+            {/* Lamination and additional */}
           </div>
           {/* Price summary */}
           <div className="rounded-xl bg-indigo-50 border border-indigo-100 p-4 space-y-2">
@@ -750,67 +742,6 @@ const ShopOrderPage: React.FC = () => {
                   <option value="single">Single-sided</option>
                   <option value="double">Double-sided</option>
                 </select>
-              </div>
-            </div>
-
-            {/* Extra services */}
-            <div className="mt-6 border-t border-slate-100 pt-5">
-              <p className="mb-3 text-sm font-medium text-slate-700">Additional services</p>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {/* Binding */}
-                <label
-                  className={`flex items-center justify-between rounded-xl border border-slate-200 p-4 transition ${
-                    selectedFiles.length === 0
-                      ? "cursor-not-allowed opacity-50"
-                      : "cursor-pointer hover:border-indigo-200 hover:bg-indigo-50/30"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
-                      checked={printConfig.binding}
-                      onChange={(e) =>
-                        updatePrintConfig({
-                          binding: e.target.checked,
-                        })
-                      }
-                      disabled={selectedFiles.length === 0}
-                    />
-
-                    <span className="text-sm font-medium text-slate-700">Binding</span>
-                  </div>
-
-                  <span className="text-sm font-semibold text-slate-500">+₹{shop.pricing.binding}</span>
-                </label>
-
-                {/* Lamination */}
-                <label
-                  className={`flex items-center justify-between rounded-xl border border-slate-200 p-4 transition ${
-                    selectedFiles.length === 0
-                      ? "cursor-not-allowed opacity-50"
-                      : "cursor-pointer hover:border-indigo-200 hover:bg-indigo-50/30"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
-                      checked={printConfig.lamination}
-                      onChange={(e) =>
-                        updatePrintConfig({
-                          lamination: e.target.checked,
-                        })
-                      }
-                      disabled={selectedFiles.length === 0}
-                    />
-
-                    <span className="text-sm font-medium text-slate-700">Lamination</span>
-                  </div>
-
-                  <span className="text-sm font-semibold text-slate-500">+₹{shop.pricing.lamination}</span>
-                </label>
               </div>
             </div>
           </div>
