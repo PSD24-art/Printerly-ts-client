@@ -16,6 +16,8 @@ import {
   XCircle,
   Mail,
   LoaderCircle,
+  QrCode,
+  KeyRound,
 } from "lucide-react";
 import {
   orderActionConfig,
@@ -28,8 +30,11 @@ import {
   type ShopRes,
 } from "../types/shopkeeperDash";
 import { getStatusStyle } from "../utils/getStatusStyles";
+import { PrinterlyQRCard } from "../components/Utility/PrinterlyQRCard";
 
 const ShopkeeperDashboard: React.FC = () => {
+  //QR code
+  const [seeQr, setSeeQr] = useState<boolean>(false);
   //audio state
   const orderSoundRef = useRef<HTMLAudioElement | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(false);
@@ -136,13 +141,8 @@ const ShopkeeperDashboard: React.FC = () => {
       console.log("Unable to fetch orders");
       return;
     }
+    console.log(data.orders);
     setOrders(data.orders);
-
-    // Select the first order only if there isn't already a selection.
-    setSelectedOrder((current) => {
-      if (current !== null) return current;
-      return data.orders.find((order) => order.status === "Pending") || null;
-    });
   }, []);
 
   //socket
@@ -207,9 +207,12 @@ const ShopkeeperDashboard: React.FC = () => {
       cancelText: config.cancelText,
     };
 
-    const confirmed = config.dialogType === "danger" ? await danger(dialogOptions) : await confirm(dialogOptions);
+    let confirmed;
+    if (action !== "accepting") {
+      confirmed = config.dialogType === "danger" ? await danger(dialogOptions) : await confirm(dialogOptions);
+    }
 
-    if (!confirmed) return;
+    if (!confirmed && action !== "accepting") return;
 
     setOrderAction(action);
 
@@ -244,11 +247,13 @@ const ShopkeeperDashboard: React.FC = () => {
         setSearchQuery("");
       }
 
-      await alert({
-        title: config.successTitle,
-        message: config.successMessage,
-        confirmText: "Okay",
-      });
+      if (action == "rejecting") {
+        await alert({
+          title: config.successTitle,
+          message: config.successMessage,
+          confirmText: "Okay",
+        });
+      }
     } catch (error) {
       console.error(`Failed to ${action} order`, error);
 
@@ -331,18 +336,26 @@ const ShopkeeperDashboard: React.FC = () => {
 
   const ordersForCurrentTab = orderTab === "active" ? activeOrders : completedOrderList;
 
-  const filteredOrders = ordersForCurrentTab.filter((order) => {
+  const filteredOrders: Order[] = ordersForCurrentTab.filter((order) => {
     const query = searchQuery.toLowerCase().trim();
 
     if (!query) return true;
-    const customerName =
-      typeof order.customer === "object" && order.customer !== null ? order.customer.name : "Unknown customer";
 
-    const CustomerEmail =
-      typeof order.customer === "object" && order.customer !== null ? order.customer.email : "Unknown customer";
-    return order._id?.toLowerCase().includes(query) || customerName || CustomerEmail;
+    const customerName =
+      typeof order.customer === "object" && order.customer !== null ? (order.customer.name ?? "") : "";
+
+    return customerName.toLowerCase().includes(query);
   });
 
+  useEffect(() => {
+    setSelectedOrder((prevSelected) => {
+      const stillExists = filteredOrders.some((order) => order._id === prevSelected?._id);
+
+      if (stillExists) return prevSelected;
+
+      return filteredOrders[0] ?? null;
+    });
+  }, [filteredOrders]);
   /*
    * Open PDF
    */
@@ -357,7 +370,7 @@ const ShopkeeperDashboard: React.FC = () => {
   return (
     <div className="h-[calc(100vh-60px)] overflow-hidden bg-[#f6f8fb]">
       <audio ref={orderSoundRef} src="/sounds/new-order.mp3" preload="auto" />
-      <main className="mx-auto flex h-full max-w-[1500px] flex-col px-5 py-4 lg:px-6">
+      <main className="mx-auto flex h-full max-w-375 flex-col px-5 py-4 lg:px-6">
         {/* =====================================================
             COMPACT PAGE TOOLBAR
         ===================================================== */}
@@ -394,18 +407,28 @@ const ShopkeeperDashboard: React.FC = () => {
               <span className="font-semibold text-slate-800">{orders.length}</span>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={enableNotificationSound}
-            className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
-              soundEnabled
-                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
-            }`}
-          >
-            <span className={`h-2 w-2 rounded-full ${soundEnabled ? "bg-emerald-500" : "bg-slate-400"}`} />
-            {soundEnabled ? "Sound enabled" : "Enable order sound"}
-          </button>
+          <div className="flex w-65 justify-around">
+            <button
+              type="button"
+              onClick={enableNotificationSound}
+              className={`hover:cursor-pointer flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                soundEnabled
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                  : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+              }`}
+            >
+              <span className={`h-2 w-2 rounded-full ${soundEnabled ? "bg-emerald-500" : "bg-slate-400"}`} />
+              {soundEnabled ? "Sound enabled" : "Enable order sound"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSeeQr(true)}
+              className="hover:cursor-pointer group inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-gradient-to-r from-blue-50 to-sky-50 px-4 py-2.5 text-xs font-semibold text-[#1557A6] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:from-blue-100 hover:to-sky-100 hover:shadow-md active:translate-y-0"
+            >
+              <QrCode size={16} className="transition-transform duration-200 group-hover:scale-110" />
+              View QR
+            </button>
+          </div>
         </div>
 
         {/* =====================================================
@@ -438,8 +461,11 @@ const ShopkeeperDashboard: React.FC = () => {
             <div className="grid grid-cols-2 gap-2 border-b border-slate-200 p-3">
               <button
                 type="button"
-                onClick={() => setOrderTab("active")}
-                className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                onClick={() => {
+                  setOrderTab("active");
+                  setSelectedOrder(completedOrderList[0]);
+                }}
+                className={`hover:cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold transition ${
                   orderTab === "active" ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                 }`}
               >
@@ -449,8 +475,11 @@ const ShopkeeperDashboard: React.FC = () => {
 
               <button
                 type="button"
-                onClick={() => setOrderTab("completed")}
-                className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                onClick={() => {
+                  setOrderTab("completed");
+                  setSelectedOrder(completedOrderList[0]);
+                }}
+                className={`hover:cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold transition ${
                   orderTab === "completed"
                     ? "bg-indigo-600 text-white"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
@@ -494,7 +523,7 @@ const ShopkeeperDashboard: React.FC = () => {
                         key={order._id}
                         type="button"
                         onClick={() => setSelectedOrder(order)}
-                        className={`relative w-full border-b border-slate-100 px-4 py-3 text-left transition ${
+                        className={`hover:cursor-pointer relative w-full border-b border-slate-100 px-4 py-3 text-left transition ${
                           isSelected ? "bg-indigo-50/70" : "hover:bg-slate-50"
                         }`}
                       >
@@ -525,7 +554,12 @@ const ShopkeeperDashboard: React.FC = () => {
 
                               <span className="text-[10px] text-slate-500">₹{order.totalPrice || 0}</span>
 
-                              {order.otp && <span className="ms-14 text-red-500">OTP: {order.otp}</span>}
+                              {order.otp && (
+                                <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold tracking-wider text-blue-800 shadow-sm">
+                                  <KeyRound size={14} className="text-blue-600" />
+                                  OTP: {order.otp}
+                                </span>
+                              )}
                             </div>
                           </div>
 
@@ -560,17 +594,17 @@ const ShopkeeperDashboard: React.FC = () => {
             ) : (
               <div className="flex h-full min-h-0 flex-col">
                 {/* Order heading */}
-
                 <div className="shrink-0 border-b border-slate-200 bg-white px-5 py-4">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    {/* Customer and order details */}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
                         <h2 className="truncate text-base font-semibold text-slate-900">
                           {typeof selectedOrder.customer === "object" ? selectedOrder.customer?.name : "Customer Order"}
                         </h2>
 
                         <span
-                          className={`rounded-md px-2 py-1 text-[10px] font-medium capitalize ${getStatusStyle(
+                          className={`rounded-md px-2 py-1 text-[10px] font-semibold capitalize ${getStatusStyle(
                             selectedOrder.status || "Pending",
                           )}`}
                         >
@@ -578,7 +612,7 @@ const ShopkeeperDashboard: React.FC = () => {
                         </span>
                       </div>
 
-                      <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
                         <span>Order #{selectedOrder._id}</span>
 
                         {typeof selectedOrder.customer === "object" && selectedOrder.customer?.email && (
@@ -590,10 +624,85 @@ const ShopkeeperDashboard: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="shrink-0 text-right">
-                      <p className="text-[10px] text-slate-400">Total</p>
+                    {/* Order actions */}
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      {selectedOrder.status?.toLowerCase() === "accepted" ? (
+                        <>
+                          <div className="hidden items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 sm:flex">
+                            <Check size={15} className="text-emerald-600" />
+                            <span className="text-xs font-semibold text-emerald-700">Accepted</span>
+                          </div>
 
-                      <p className="mt-0.5 text-lg font-bold text-slate-900">₹{selectedOrder.totalPrice || 0}</p>
+                          <button
+                            type="button"
+                            onClick={() => handleOrderAction("completing")}
+                            disabled={orderAction !== null}
+                            className="flex h-9 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            {orderAction === "completing" ? (
+                              <>
+                                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                                Completing...
+                              </>
+                            ) : (
+                              <>
+                                <CheckCircle2 size={15} />
+                                Mark Complete
+                              </>
+                            )}
+                          </button>
+                        </>
+                      ) : selectedOrder.status?.toLowerCase() === "completed" ? (
+                        <div className="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2">
+                          <CheckCircle2 size={15} className="text-blue-600" />
+                          <span className="text-xs font-semibold text-blue-700">Order Completed</span>
+                        </div>
+                      ) : selectedOrder.status?.toLowerCase() === "rejected" ? (
+                        <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2">
+                          <XCircle size={15} className="text-red-600" />
+                          <span className="text-xs font-semibold text-red-700">Order Rejected</span>
+                        </div>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleOrderAction("rejecting")}
+                            disabled={orderAction !== null}
+                            className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            {orderAction === "rejecting" ? (
+                              <>
+                                <span className="h-4 w-4 animate-spin rounded-full border-2 border-red-200 border-t-red-600" />
+                                Rejecting...
+                              </>
+                            ) : (
+                              <>
+                                <XCircle size={15} />
+                                Reject
+                              </>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleOrderAction("accepting")}
+                            disabled={orderAction !== null}
+                            className="flex h-9 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            {orderAction === "accepting" ? (
+                              <>
+                                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                                Accepting...
+                              </>
+                            ) : (
+                              <>
+                                <Check size={15} />
+                                Accept Order
+                              </>
+                            )}
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -659,7 +768,7 @@ const ShopkeeperDashboard: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleViewFile(file)}
-                            className="flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
+                            className="hover:cursor-pointer flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
                           >
                             <FileText size={14} />
                             View
@@ -678,200 +787,174 @@ const ShopkeeperDashboard: React.FC = () => {
           =================================================== */}
 
           {selectedOrder && (
-            <aside className="hidden w-[260px] shrink-0 flex-col overflow-y-auto border-l border-slate-200 bg-white xl:flex">
+            <aside className="hidden w-65 shrink-0 flex-col overflow-y-auto border-l border-slate-200 bg-white xl:flex">
               {/* Summary */}
 
+              {/* Order summary */}
               <div className="border-b border-slate-200 p-4">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Order summary</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Order summary</p>
 
                 <div className="mt-3 flex items-end justify-between">
                   <div>
-                    <p className="text-[11px] text-slate-500">Amount</p>
-
+                    <p className="text-[11px] text-slate-500">Total amount</p>
                     <p className="mt-0.5 text-2xl font-bold tracking-tight text-slate-900">
                       ₹{selectedOrder.totalPrice || 0}
                     </p>
                   </div>
 
                   <span
-                    className={`rounded-md px-2 py-1 text-[10px] font-medium capitalize ${getStatusStyle(
+                    className={`rounded-md px-2 py-1 text-[10px] font-semibold capitalize ${getStatusStyle(
                       selectedOrder.status || "Pending",
                     )}`}
                   >
                     {selectedOrder.status || "Pending"}
                   </span>
                 </div>
+
+                {/* Order ID */}
+                <p className="mt-3 text-[10px] font-medium text-slate-400">Order ID: #{selectedOrder._id?.slice(-8)}</p>
               </div>
-
               {/* Print settings */}
-
               <div className="border-b border-slate-200 p-4">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Print settings</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Print settings</p>
 
                 <div className="mt-3 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-slate-500">Copies</span>
+                  {[
+                    {
+                      label: "Copies",
+                      value: selectedOrder.printSettings?.copies ?? 1,
+                    },
+                    {
+                      label: "Color mode",
+                      value:
+                        selectedOrder.printSettings?.colorMode === "black_white"
+                          ? "Black & White"
+                          : (selectedOrder.printSettings?.colorMode ?? "N/A"),
+                    },
+                    {
+                      label: "Paper size",
+                      value: selectedOrder.printSettings?.pageSize ?? "A4",
+                    },
+                    {
+                      label: "Print sides",
+                      value: selectedOrder.printSettings?.printSide ?? "Single",
+                    },
+                  ].map((setting) => (
+                    <div key={setting.label} className="flex items-center justify-between gap-3">
+                      <span className="text-xs text-slate-500">{setting.label}</span>
 
-                    <span className="text-xs font-semibold text-slate-800">
-                      {selectedOrder.printSettings?.copies || 1}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-slate-500">Color</span>
-
-                    <span className="text-xs font-semibold capitalize text-slate-800">
-                      {selectedOrder.printSettings?.colorMode || "B&W"}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-slate-500">Paper</span>
-
-                    <span className="text-xs font-semibold text-slate-800">
-                      {selectedOrder.printSettings?.pageSize || "A4"}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-slate-500">Sides</span>
-
-                    <span className="text-xs font-semibold capitalize text-slate-800">
-                      {selectedOrder.printSettings?.printSide || "Single"}
-                    </span>
-                  </div>
+                      <span className="text-xs font-bold capitalize text-slate-900">{setting.value}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
 
-              {/* Customer */}
-
+              {/* Order information */}
               <div className="border-b border-slate-200 p-4">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Customer</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Order information</p>
 
-                <p className="mt-2 truncate text-xs font-semibold text-slate-800">
-                  {typeof selectedOrder.customer === "object" ? selectedOrder.customer?.name : "Customer"}
+                <div className="mt-3 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs text-slate-500">Date</span>
+                    <span className="text-xs font-semibold text-slate-800">
+                      {selectedOrder.createdAt
+                        ? new Date(selectedOrder.createdAt).toLocaleDateString("en-IN", {
+                            day: "2-digit",
+                            month: "short",
+                            year: "numeric",
+                          })
+                        : "N/A"}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs text-slate-500">Time</span>
+                    <span className="text-xs font-semibold text-slate-800">
+                      {selectedOrder.createdAt
+                        ? new Date(selectedOrder.createdAt).toLocaleTimeString("en-IN", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            hour12: true,
+                          })
+                        : "N/A"}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs text-slate-500">Delivery</span>
+                    <span className="text-xs font-semibold capitalize text-slate-800">
+                      {selectedOrder.deliveryType || "N/A"}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs text-slate-500">Payment</span>
+                    <span
+                      className={`rounded-md px-2 py-1 text-[10px] font-bold capitalize ${
+                        selectedOrder.paymentStatus?.toLowerCase() === "paid"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-amber-50 text-amber-700"
+                      }`}
+                    >
+                      {selectedOrder.paymentStatus || "Pending"}
+                    </span>
+                  </div>
+                </div>
+
+                {/* OTP */}
+                {selectedOrder.otp && (
+                  <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-blue-500">Customer pickup OTP</p>
+                    <p className="mt-1 text-xl font-extrabold tracking-[0.2em] text-blue-800">{selectedOrder.otp}</p>
+                    <p className="mt-1 text-[10px] text-blue-600">Verify this code before handing over the order.</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Customer */}
+              <div className="border-b border-slate-200 p-4">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Customer</p>
+
+                <p className="mt-2 truncate text-xs font-bold text-slate-800">
+                  {typeof selectedOrder.customer === "object" && selectedOrder.customer !== null
+                    ? selectedOrder.customer.name || "Customer"
+                    : "Customer"}
                 </p>
 
                 {typeof selectedOrder.customer === "object" && selectedOrder.customer?.email && (
                   <p className="mt-1 truncate text-[11px] text-slate-500">{selectedOrder.customer.email}</p>
                 )}
-              </div>
 
-              {/* Actions */}
-              <div className="mt-auto border-t border-slate-200 p-4">
-                <p className="mb-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Order actions</p>
-
-                {selectedOrder.status?.toLowerCase() === "accepted" ? (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-                        <Check size={16} />
-                      </div>
-
-                      <div>
-                        <p className="text-xs font-semibold text-emerald-800">Order Accepted</p>
-                        <p className="mt-0.5 text-[10px] text-emerald-600">
-                          Complete printing when the order is ready.
-                        </p>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleOrderAction("completing")}
-                      disabled={orderAction !== null}
-                      className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {orderAction === "completing" ? (
-                        <>
-                          <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                          Completing...
-                        </>
-                      ) : (
-                        <>
-                          <CheckCircle2 size={15} />
-                          Mark as Complete
-                        </>
-                      )}
-                    </button>
-                  </div>
-                ) : selectedOrder.status?.toLowerCase() === "completed" ? (
-                  <div className="flex items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-3">
-                    <CheckCircle2 size={20} className="shrink-0 text-blue-600" />
-                    <div>
-                      <p className="text-xs font-semibold text-blue-800">Order Completed</p>
-                      <p className="mt-0.5 text-[10px] text-blue-600">This order is finished.</p>
-                    </div>
-                  </div>
-                ) : selectedOrder.status?.toLowerCase() === "rejected" ? (
-                  <div className="flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-3 py-3">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
-                      <XCircle size={16} />
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold text-red-800">Order Rejected</p>
-                      <p className="mt-0.5 text-[10px] text-red-600">This order cannot be processed.</p>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5">
-                      <p className="text-xs font-semibold text-amber-800">Awaiting acceptance</p>
-                      <p className="mt-1 text-[10px] text-amber-700">Accept the order before marking it complete.</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleOrderAction("accepting")}
-                      disabled={orderAction !== null}
-                      className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {orderAction === "accepting" ? (
-                        <>
-                          <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                          Accepting...
-                        </>
-                      ) : (
-                        <>
-                          <Check size={15} />
-                          Accept Order
-                        </>
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleOrderAction("rejecting")}
-                      disabled={orderAction !== null}
-                      className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-white text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {orderAction === "rejecting" ? (
-                        <>
-                          <span className="h-4 w-4 animate-spin rounded-full border-2 border-red-200 border-t-red-600" />
-                          Rejecting...
-                        </>
-                      ) : (
-                        <>
-                          <XCircle size={15} />
-                          Reject Order
-                        </>
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleOrderAction("completing")}
-                      disabled
-                      className="flex h-10 w-full cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-slate-100 text-xs font-semibold text-slate-400"
-                    >
-                      <CheckCircle2 size={15} />
-                      Mark as Complete
-                    </button>
-                  </div>
+                {typeof selectedOrder.customer === "object" && selectedOrder.customer?.mobile && (
+                  <p className="mt-1 truncate text-[11px] text-slate-500">Mob: {selectedOrder.customer.mobile}</p>
                 )}
               </div>
             </aside>
           )}
         </section>
       </main>
+
+      {/* =========================================================
+          QR Code Viewer
+      ========================================================= */}
+
+      {seeQr && (
+        <div className="fixed inset-0 z-100 flex items-center justify-center overflow-y-auto bg-black/50 px-4 py-6">
+          <div className="relative my-auto max-h-[calc(100vh-48px)] w-full max-w-3xl overflow-y-auto rounded-2xl">
+            <button
+              onClick={() => setSeeQr(false)}
+              className="hover:cursor-pointer absolute right-3 top-3 z-10 rounded-lg bg-white p-2 text-slate-600 shadow"
+            >
+              <X size={18} />
+            </button>
+
+            <PrinterlyQRCard
+              targetUrl={`https://printerly.in/customer/shop/${shop?._id}`}
+              subtitle={`Scan to Print at ${shop?.shopName}`}
+            />
+          </div>
+        </div>
+      )}
 
       {/* =========================================================
           PDF VIEWER
@@ -896,7 +979,7 @@ const ShopkeeperDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedFile(null)}
-                className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                className="hover:cursor-pointer rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
               >
                 <X size={19} />
               </button>
@@ -941,7 +1024,7 @@ const ShopkeeperDashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedFile(null)}
-                  className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
+                  className="hover:cursor-pointer rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
                 >
                   Close
                 </button>

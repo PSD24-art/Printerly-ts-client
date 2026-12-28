@@ -101,9 +101,10 @@ export interface Order {
     _id: string;
     name: string;
     email: string;
+    mobile: number;
   };
+  createdAt: Date;
   shop: string;
-  placedAt?: Date;
   status: status;
   printSettings: PrintSettings;
   totalPrice: number;

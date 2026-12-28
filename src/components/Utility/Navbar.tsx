@@ -36,8 +36,8 @@ const Navbar = () => {
 
   return (
     <nav className="fixed w-full top-0 z-50 bg-white/90 backdrop-blur-lg border-b border-slate-100 transition-all">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
+      <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex justify-between items-center h-16 ">
           {/* Logo */}
           <div onClick={() => navigate("/home")} className="flex-shrink-0 flex items-center gap-2 cursor-pointer group">
             <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center shadow-sm group-hover:bg-indigo-700 transition-colors">
@@ -85,7 +85,7 @@ const Navbar = () => {
             </div>
           ) : (
             <div className="hidden md:flex items-center space-x-3">
-              <Button variant="accent" className="bg-gray-300" onClick={() => navigate(`/dashboard/${user.role}`)}>
+              <Button variant="primary" className="bg-gray-300" onClick={() => navigate(`/dashboard/${user.role}`)}>
                 <LucideLayoutDashboard />
               </Button>
               <Button onClick={handleLogout} variant="logout">
