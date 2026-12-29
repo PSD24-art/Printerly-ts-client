@@ -95,6 +95,11 @@ interface PrintSettings {
   lamination: boolean;
 }
 
+interface files {
+  file: string;
+  printSettings: PrintSettings;
+}
+
 export interface Order {
   _id: string;
   customer: {
@@ -103,6 +108,8 @@ export interface Order {
     email: string;
     mobile: number;
   };
+  files: files[];
+
   createdAt: Date;
   shop: string;
   status: status;

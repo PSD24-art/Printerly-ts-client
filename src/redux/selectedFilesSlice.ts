@@ -1,11 +1,12 @@
-// selectedFilesSlice.ts
-
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import type { PrintConfig } from "../utils/calculatePrice";
 
 export interface SelectedFile {
+  id: string;
   file: File;
   pages: number;
   loading: boolean;
+  printConfig: PrintConfig;
 }
 
 interface SelectedFilesState {
@@ -24,12 +25,36 @@ const selectedFilesSlice = createSlice({
       state.files.push(...action.payload);
     },
 
-    updateFile: (state, action: PayloadAction<{ file: File; pages: number; loading: boolean }>) => {
-      const file = state.files.find((item) => item.file === action.payload.file);
+    updateFile: (
+      state,
+      action: PayloadAction<{
+        file: File;
+        pages: number;
+        loading: boolean;
+      }>,
+    ) => {
+      const selectedFile = state.files.find((item) => item.file === action.payload.file);
 
-      if (file) {
-        file.pages = action.payload.pages;
-        file.loading = action.payload.loading;
+      if (selectedFile) {
+        selectedFile.pages = action.payload.pages;
+        selectedFile.loading = action.payload.loading;
+      }
+    },
+
+    updateFilePrintConfig(
+      state,
+      action: PayloadAction<{
+        id: string;
+        updates: Partial<PrintConfig>;
+      }>,
+    ) {
+      const selectedFile = state.files.find((item) => item.id === action.payload.id);
+
+      if (selectedFile) {
+        selectedFile.printConfig = {
+          ...selectedFile.printConfig,
+          ...action.payload.updates,
+        };
       }
     },
 
@@ -43,6 +68,6 @@ const selectedFilesSlice = createSlice({
   },
 });
 
-export const { addFiles, updateFile, removeFile, clearFiles } = selectedFilesSlice.actions;
+export const { addFiles, updateFile, updateFilePrintConfig, removeFile, clearFiles } = selectedFilesSlice.actions;
 
 export default selectedFilesSlice.reducer;

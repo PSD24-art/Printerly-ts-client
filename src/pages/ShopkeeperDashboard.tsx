@@ -20,6 +20,11 @@ import {
   RefreshCw,
   Copy,
   Phone,
+  IndianRupee,
+  Files,
+  CalendarDays,
+  Hash,
+  UserRound,
 } from "lucide-react";
 import {
   orderActionConfig,
@@ -132,6 +137,7 @@ const ShopkeeperDashboard: React.FC = () => {
     };
   }, [selectedFile?._id]);
 
+  //get orders utility
   const getOrders = useCallback(async () => {
     try {
       setOrdersLoading(true);
@@ -142,12 +148,12 @@ const ShopkeeperDashboard: React.FC = () => {
         console.log("Unable to fetch orders", err);
         return;
       }
-
       setOrders(data.orders);
     } finally {
       setOrdersLoading(false);
     }
   }, []);
+
   //socket
   useEffect(() => {
     const handleConnect = () => {
@@ -336,6 +342,14 @@ const ShopkeeperDashboard: React.FC = () => {
     getFilesByOrder();
   }, [selectedOrder]);
 
+  //order details helper
+  const getFileOrderDetails = (fileId: string) => {
+    return selectedOrder?.files.find((orderFile) => {
+      const orderFileId = typeof orderFile.file === "string" && orderFile.file;
+
+      return orderFileId.toString() === fileId.toString();
+    });
+  };
   /*
    * Search
    */
@@ -375,6 +389,8 @@ const ShopkeeperDashboard: React.FC = () => {
   const handleViewFile = (file: any) => {
     setSelectedFile(file);
   };
+
+  const selectedFileSettings = selectedFile ? getFileOrderDetails(selectedFile._id)?.printSettings : undefined;
 
   const pendingOrders = orders.filter((order) => order.status === "Pending" || order.status === "Printing").length;
 
@@ -620,12 +636,16 @@ const ShopkeeperDashboard: React.FC = () => {
             ) : (
               <div className="flex h-full min-h-0 flex-col">
                 {/* Order heading */}
-                <div className="shrink-0 border-b border-slate-200 bg-white px-5 py-4">
-                  <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="shrink-0 border-b border-slate-200 bg-white px-4 py-4 sm:px-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     {/* Customer and order details */}
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="truncate text-base font-semibold text-slate-900">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-indigo-100 bg-indigo-50 text-indigo-600">
+                          <UserRound size={17} />
+                        </div>
+
+                        <h2 className="truncate text-base font-bold text-slate-900">
                           {typeof selectedOrder.customer === "object" ? selectedOrder.customer?.name : "Customer Order"}
                         </h2>
 
@@ -638,126 +658,65 @@ const ShopkeeperDashboard: React.FC = () => {
                         </span>
                       </div>
 
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
-                        <span>Order #{selectedOrder._id.slice(-4).toUpperCase()}</span>
+                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-slate-600">
+                        <span className="inline-flex font-bold items-center">
+                          <Hash size={12} className="text-slate-400" />
+                          {selectedOrder._id.slice(-4).toUpperCase()}
+                        </span>
 
-                        {typeof selectedOrder.customer === "object" && selectedOrder.customer?.email && (
-                          <span className="flex items-center gap-1">
-                            <Phone size={12} />
+                        {typeof selectedOrder.customer === "object" && selectedOrder.customer?.mobile && (
+                          <span className="inline-flex items-center gap-1">
+                            <Phone size={12} className="text-slate-400" />
                             {selectedOrder.customer.mobile}
                           </span>
                         )}
+
+                        <span className="inline-flex items-center gap-1">
+                          <CalendarDays size={12} className="text-slate-400" />
+                          {selectedOrder.createdAt
+                            ? new Date(selectedOrder.createdAt).toLocaleDateString("en-IN", {
+                                day: "2-digit",
+                                month: "short",
+                                year: "numeric",
+                              })
+                            : "N/A"}
+                        </span>
                       </div>
                     </div>
 
-                    {/* Order actions */}
-                    <div className="flex shrink-0 flex-wrap items-center gap-2">
-                      {selectedOrder.status?.toLowerCase() === "pending" ? (
-                        <>
-                          {/* <div className="hidden items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 sm:flex">
-                            <Check size={15} className="text-emerald-600" />
-                            <span className="text-xs font-semibold text-emerald-700">Accepted</span>
-                          </div> */}
-                          <button
-                            type="button"
-                            onClick={() => handleOrderAction("rejecting")}
-                            disabled={orderAction !== null}
-                            className="hover:cursor-pointer flex h-9 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
-                          >
-                            {orderAction === "rejecting" ? (
-                              <>
-                                <span className=" h-4 w-4 animate-spin rounded-full border-2 border-red-200 border-t-red-600" />
-                                Rejecting...
-                              </>
-                            ) : (
-                              <>
-                                <XCircle size={15} />
-                                Reject
-                              </>
-                            )}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleOrderAction("completing")}
-                            disabled={orderAction !== null}
-                            className="hover:cursor-pointer flex h-9 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-                          >
-                            {orderAction === "completing" ? (
-                              <>
-                                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                                Completing...
-                              </>
-                            ) : (
-                              <>
-                                <CheckCircle2 size={15} />
-                                Mark Complete
-                              </>
-                            )}
-                          </button>
-                        </>
-                      ) : selectedOrder.status?.toLowerCase() === "completed" ? (
-                        <div className="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2">
-                          <CheckCircle2 size={15} className="text-blue-600" />
-                          <span className="text-xs font-semibold text-blue-700">Order Completed</span>
+                    {/* Right-side order overview */}
+                    <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+                      <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-center">
+                        <div className="flex items-center justify-center gap-1 text-slate-400">
+                          <Files size={12} />
+                          <span className="text-[9px] font-semibold uppercase tracking-wide">Files</span>
                         </div>
-                      ) : selectedOrder.status?.toLowerCase() === "rejected" ? (
-                        <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2">
-                          <XCircle size={15} className="text-red-600" />
-                          <span className="text-xs font-semibold text-red-700">Order Rejected</span>
-                        </div>
-                      ) : (
-                        <>
-                          {/* <button
-                            type="button"
-                            onClick={() => handleOrderAction("rejecting")}
-                            disabled={orderAction !== null}
-                            className="hover:cursor-pointer flex h-9 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
-                          >
-                            {orderAction === "rejecting" ? (
-                              <>
-                                <span className=" h-4 w-4 animate-spin rounded-full border-2 border-red-200 border-t-red-600" />
-                                Rejecting...
-                              </>
-                            ) : (
-                              <>
-                                <XCircle size={15} />
-                                Reject
-                              </>
-                            )}
-                          </button> */}
+                        <p className="mt-0.5 text-sm font-bold tabular-nums text-slate-800">
+                          {selectedOrder.files?.length ?? files.length}
+                        </p>
+                      </div>
 
-                          {/* <button
-                            type="button"
-                            onClick={() => handleOrderAction("accepting")}
-                            disabled={orderAction !== null}
-                            className="hover:cursor-pointer flex h-9 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
-                          >
-                            {orderAction === "accepting" ? (
-                              <>
-                                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                                Accepting...
-                              </>
-                            ) : (
-                              <>
-                                <Check size={15} />
-                                Accept Order
-                              </>
-                            )}
-                          </button> */}
-                        </>
-                      )}
+                      <div className="rounded-lg border border-indigo-100 bg-indigo-50/60 px-3 py-2 text-center">
+                        <div className="flex items-center justify-center gap-1 text-indigo-500">
+                          <IndianRupee size={12} />
+                          <span className="text-[9px] font-semibold uppercase tracking-wide">Total</span>
+                        </div>
+                        <p className="mt-0.5 text-sm font-bold tabular-nums text-indigo-700">
+                          ₹{selectedOrder.totalPrice.toFixed(2)}
+                        </p>
+                      </div>
                     </div>
                   </div>
                 </div>
 
                 {/* Documents */}
-
                 <div className="min-h-0 flex-1 overflow-y-auto p-5">
                   <div className="mb-3 flex items-center justify-between">
                     <div>
                       <h3 className="text-sm font-semibold text-slate-900">Documents</h3>
-
-                      <p className="mt-0.5 text-[11px] text-slate-500">Review the files before accepting the order.</p>
+                      <p className="mt-0.5 text-[11px] text-slate-500">
+                        Review documents and their individual print settings.
+                      </p>
                     </div>
 
                     <span className="rounded-md bg-white px-2.5 py-1 text-[10px] font-medium text-slate-500 ring-1 ring-slate-200">
@@ -768,56 +727,87 @@ const ShopkeeperDashboard: React.FC = () => {
                   {filesLoading ? (
                     <div className="flex h-40 flex-col items-center justify-center rounded-xl border border-slate-200 bg-white">
                       <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-indigo-600" />
-
                       <p className="mt-3 text-xs text-slate-500">Loading documents...</p>
                     </div>
                   ) : files.length === 0 ? (
                     <div className="flex h-40 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white">
                       <FileText size={20} className="text-slate-400" />
-
                       <p className="mt-2 text-xs text-slate-500">No documents attached.</p>
                     </div>
                   ) : (
-                    <div className="space-y-2">
-                      {files.map((file, index) => (
-                        <div
-                          key={file._id || index}
-                          className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-4 py-3 transition hover:border-indigo-200 hover:shadow-sm"
-                        >
-                          <div className="flex min-w-0 items-center gap-3">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-600">
-                              <FileText size={17} />
-                            </div>
+                    <div className="space-y-3">
+                      {files.map((file, index) => {
+                        const orderFile = getFileOrderDetails(file._id);
+                        const settings = orderFile?.printSettings;
 
-                            <div className="min-w-0">
-                              <p className="truncate text-xs font-semibold text-slate-800">
-                                {file.originalName || `Document ${index + 1}`}
-                              </p>
-
-                              <div className="mt-1 flex items-center gap-2 text-[10px] text-slate-400">
-                                <span>{file.pages || 0} pages</span>
-
-                                {file.fileSize && (
-                                  <>
-                                    <span>•</span>
-
-                                    <span>{(file.fileSize / 1024 / 1024).toFixed(2)} MB</span>
-                                  </>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => handleViewFile(file)}
-                            className="hover:cursor-pointer flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
+                        return (
+                          <div
+                            key={file._id || index}
+                            className="rounded-xl border border-slate-200 bg-white p-3 transition hover:border-indigo-200 hover:shadow-sm"
                           >
-                            <FileText size={14} />
-                            View
-                          </button>
-                        </div>
-                      ))}
+                            {/* File information */}
+                            <div className="flex items-center justify-between gap-3">
+                              <div className="flex min-w-0 items-center gap-3">
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-600">
+                                  <FileText size={17} />
+                                </div>
+
+                                <div className="min-w-0">
+                                  <p className="truncate text-xs font-semibold text-slate-800">
+                                    {file.originalName || `Document ${index + 1}`}
+                                  </p>
+
+                                  <div className="mt-1 flex items-center gap-2 text-[10px] text-slate-400">
+                                    <span>{file.pages || 0} pages</span>
+
+                                    {file.fileSize && (
+                                      <>
+                                        <span>•</span>
+                                        <span>{(file.fileSize / 1024 / 1024).toFixed(2)} MB</span>
+                                      </>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => handleViewFile(file)}
+                                className="flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
+                              >
+                                <FileText size={14} />
+                                View
+                              </button>
+                            </div>
+
+                            {/* Individual print settings */}
+                            {settings ? (
+                              <div className="mt-3 flex flex-wrap gap-1.5 border-t border-slate-100 pt-3">
+                                <span className="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2 py-1 text-[10px] font-medium text-slate-600">
+                                  <Copy size={11} />
+                                  {settings.copies} {settings.copies === 1 ? "Copy" : "Copies"}
+                                </span>
+
+                                <span className="rounded-md bg-slate-50 px-2 py-1 text-[10px] font-medium capitalize text-slate-600">
+                                  {settings.colorMode.replace("_", " ")}
+                                </span>
+
+                                <span className="rounded-md bg-slate-50 px-2 py-1 text-[10px] font-medium text-slate-600">
+                                  {settings.pageSize}
+                                </span>
+
+                                <span className="rounded-md bg-slate-50 px-2 py-1 text-[10px] font-medium text-slate-600">
+                                  {settings.printSide === "single" ? "Single-sided" : "Double-sided"}
+                                </span>
+                              </div>
+                            ) : (
+                              <p className="mt-3 border-t border-slate-100 pt-2 text-[10px] text-amber-600">
+                                Print settings unavailable for this document.
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -858,40 +848,6 @@ const ShopkeeperDashboard: React.FC = () => {
                 <p className="mt-3 text-[10px] font-medium text-slate-400">
                   Order ID: #{selectedOrder._id?.slice(-4).toUpperCase()}
                 </p>
-              </div>
-              {/* Print settings */}
-              <div className="border-b border-slate-200 p-4">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Print settings</p>
-
-                <div className="mt-3 space-y-3">
-                  {[
-                    {
-                      label: "Copies",
-                      value: selectedOrder.printSettings?.copies ?? 1,
-                    },
-                    {
-                      label: "Color mode",
-                      value:
-                        selectedOrder.printSettings?.colorMode === "black_white"
-                          ? "Black & White"
-                          : (selectedOrder.printSettings?.colorMode ?? "N/A"),
-                    },
-                    {
-                      label: "Paper size",
-                      value: selectedOrder.printSettings?.pageSize ?? "A4",
-                    },
-                    {
-                      label: "Print sides",
-                      value: selectedOrder.printSettings?.printSide ?? "Single",
-                    },
-                  ].map((setting) => (
-                    <div key={setting.label} className="flex items-center justify-between gap-3">
-                      <span className="text-xs text-slate-500">{setting.label}</span>
-
-                      <span className="text-xs font-bold capitalize text-slate-900">{setting.value}</span>
-                    </div>
-                  ))}
-                </div>
               </div>
 
               {/* Order information */}
@@ -954,6 +910,63 @@ const ShopkeeperDashboard: React.FC = () => {
                     <p className="mt-1 text-[10px] text-blue-600">Verify this code before handing over the order.</p>
                   </div>
                 )}
+
+                {/* Order actions */}
+                <div className="mt-4 border-t border-slate-200 pt-4">
+                  {selectedOrder.status?.toLowerCase() === "pending" ? (
+                    <div className="space-y-2">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Order actions</p>
+
+                      <button
+                        type="button"
+                        onClick={() => handleOrderAction("completing")}
+                        disabled={orderAction !== null}
+                        className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {orderAction === "completing" ? (
+                          <>
+                            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                            Completing...
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle2 size={16} />
+                            Mark Complete
+                          </>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleOrderAction("rejecting")}
+                        disabled={orderAction !== null}
+                        className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-4 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {orderAction === "rejecting" ? (
+                          <>
+                            <span className="h-4 w-4 animate-spin rounded-full border-2 border-red-200 border-t-red-600" />
+                            Rejecting...
+                          </>
+                        ) : (
+                          <>
+                            <XCircle size={16} />
+                            Reject Order
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  ) : selectedOrder.status?.toLowerCase() === "completed" ? (
+                    <div className="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2.5">
+                      <CheckCircle2 size={16} className="text-blue-600" />
+                      <span className="text-xs font-semibold text-blue-700">Order Completed</span>
+                    </div>
+                  ) : selectedOrder.status?.toLowerCase() === "rejected" ? (
+                    <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5">
+                      <XCircle size={16} className="text-red-600" />
+                      <span className="text-xs font-semibold text-red-700">Order Rejected</span>
+                    </div>
+                  ) : null}
+                </div>
               </div>
 
               {/* Customer */}
@@ -1036,38 +1049,42 @@ const ShopkeeperDashboard: React.FC = () => {
                   Print Settings
                 </span>
 
-                {[
-                  {
-                    icon: <Copy size={14} />,
-                    label: `${selectedOrder?.printSettings?.copies} Copies`,
-                  },
-                  {
-                    icon: <FileText size={14} />,
-                    label: `${selectedOrder?.printSettings?.printSide} Sided`,
-                  },
-                  {
-                    icon: null,
-                    label: selectedOrder?.printSettings?.pageSize,
-                  },
-                  {
-                    icon: null,
-                    label: selectedOrder?.printSettings?.colorMode,
-                  },
-                ].map((setting, index) => (
-                  <span
-                    key={index}
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold shadow-sm ${
-                      setting.label === "color"
-                        ? "border-blue-300 bg-blue-600 text-white"
-                        : "border-blue-100 bg-white text-slate-800"
-                    }`}
-                  >
-                    {setting.icon}
-                    {String(setting.label ?? "")
-                      .replace(/_/g, " ")
-                      .replace(/\b\w/g, (char) => char.toUpperCase())}
-                  </span>
-                ))}
+                {selectedFileSettings ? (
+                  [
+                    {
+                      icon: <Copy size={14} />,
+                      label: `${selectedFileSettings.copies} ${selectedFileSettings.copies === 1 ? "Copy" : "Copies"}`,
+                    },
+                    {
+                      icon: <FileText size={14} />,
+                      label: selectedFileSettings.printSide === "single" ? "Single-sided" : "Double-sided",
+                    },
+                    {
+                      icon: null,
+                      label: selectedFileSettings.pageSize,
+                    },
+                    {
+                      icon: null,
+                      label: selectedFileSettings.colorMode,
+                    },
+                  ].map((setting, index) => (
+                    <span
+                      key={index}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold shadow-sm ${
+                        setting.label === "color"
+                          ? "border-blue-300 bg-blue-600 text-white"
+                          : "border-blue-100 bg-white text-slate-800"
+                      }`}
+                    >
+                      {setting.icon}
+                      {String(setting.label)
+                        .replace(/_/g, " ")
+                        .replace(/\b\w/g, (char) => char.toUpperCase())}
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-xs text-amber-700">Print settings unavailable</span>
+                )}
               </div>
 
               <button
@@ -1081,7 +1098,7 @@ const ShopkeeperDashboard: React.FC = () => {
 
             <div className="min-h-0 flex-1 bg-slate-100 p-3">
               {loadingPdf ? (
-                <div className="flex h-full min-h-[320px] w-full flex-col items-center justify-center rounded-xl border border-slate-200 bg-white px-6 text-center">
+                <div className="flex h-full min-h-80 w-full flex-col items-center justify-center rounded-xl border border-slate-200 bg-white px-6 text-center">
                   <LoaderCircle className="mb-4 h-9 w-9 animate-spin text-blue-600" />
 
                   <h3 className="text-sm font-semibold text-slate-800">Preparing your document</h3>
@@ -1097,7 +1114,7 @@ const ShopkeeperDashboard: React.FC = () => {
                   className="h-full w-full rounded-xl border border-slate-200 bg-white"
                 />
               ) : (
-                <div className="flex h-full min-h-[320px] w-full flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-6 text-center">
+                <div className="flex h-full min-h-80 w-full flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-6 text-center">
                   <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100">
                     <FileText className="h-7 w-7 text-slate-400" />
                   </div>
