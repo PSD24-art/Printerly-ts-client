@@ -839,7 +839,7 @@ const ShopOrderPage: React.FC = () => {
           <button
             type="submit"
             disabled={submitting || selectedFiles.length === 0 || selectedFiles.some((file) => file.loading)}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-linear-to from-indigo-600 to-indigo-700 px-5 py-3.5 text-sm font-semibold text-white shadow-md shadow-indigo-200/60 transition-all hover:from-indigo-700 hover:to-indigo-800 hover:shadow-lg hover:shadow-indigo-200/70 active:scale-[0.99] focus:outline-none focus:ring-4 focus:ring-indigo-500/20 disabled:cursor-not-allowed disabled:from-slate-300 disabled:to-slate-300 disabled:shadow-none"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-linear-to-r from-indigo-600 to-indigo-700 px-5 py-3.5 text-sm font-semibold text-white shadow-md shadow-indigo-200/60 transition-all hover:from-indigo-700 hover:to-indigo-800 hover:shadow-lg hover:shadow-indigo-200/70 active:scale-[0.99] focus:outline-none focus:ring-4 focus:ring-indigo-500/20 disabled:cursor-not-allowed disabled:from-slate-300 disabled:to-slate-300 disabled:shadow-none"
           >
             {submitting ? (
               <>
