@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useAppDispatch } from "../../hooks/hooks";
 import { setUser } from "../../redux/authSlice";
 import { useDialog } from "../../Context/DialogueContext";
+import { waitForBackend } from "../../utils/waitForBackend";
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -17,6 +18,7 @@ const Login: React.FC = () => {
 
   const handleLogin = async (e: React.SyntheticEvent) => {
     e.preventDefault();
+
     const trimmedUsername = username.trim();
 
     const isValidEmail = trimmedUsername.includes("@");
@@ -32,30 +34,48 @@ const Login: React.FC = () => {
 
     setLoading(true);
 
-    const [data, err] = await safeAsync(
-      fetchFn("/auth/login", {
-        method: "POST",
-        body: { username: trimmedUsername, password },
-      }),
-    );
+    try {
+      // Wait until Render backend is ready.
+      const isReady = await waitForBackend();
 
-    setLoading(false);
+      if (!isReady) {
+        alert({
+          title: "Server unavailable",
+          message: "Printerly servers are taking longer than expected. Please try again.",
+        });
+        return;
+      }
 
-    if (err) {
-      alert({ title: "Login failed!", message: `Oops: ${err.message}` });
-      return;
+      const [data, err] = await safeAsync(
+        fetchFn("/auth/login", {
+          method: "POST",
+          body: {
+            username: trimmedUsername,
+            password,
+          },
+        }),
+      );
+
+      if (err) {
+        alert({ title: "Login failed!", message: `Oops: ${err.message}` });
+        return;
+      }
+
+      if (data.user) {
+        dispatch(setUser(data.user));
+      }
+
+      const from = location.state?.from;
+
+      const redirectTo =
+        from?.pathname?.startsWith("/") && !from.pathname.startsWith("//")
+          ? from.pathname
+          : `/dashboard/${data.user.role}`;
+
+      navigate(redirectTo, { replace: true });
+    } finally {
+      setLoading(false);
     }
-
-    if (data.user) {
-      dispatch(setUser(data.user));
-    }
-
-    const from = location.state?.from;
-    const redirectTo =
-      from?.pathname?.startsWith("/") && !from.pathname.startsWith("//")
-        ? `${from.pathname}`
-        : `/dashboard/${data.user.role}`;
-    navigate(redirectTo, { replace: true });
   };
 
   return (

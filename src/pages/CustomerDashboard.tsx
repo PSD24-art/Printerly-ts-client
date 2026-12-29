@@ -8,6 +8,7 @@ import safeAsync from "../utils/safeAsync";
 import { fetchFn } from "../utils/fetchFn";
 import type { Shop, ShopResponse } from "../types/shop.types";
 import type { CustomerOrder, CustomerOrdersResponse } from "../types/order.types";
+import { waitForBackend } from "../utils/waitForBackend";
 
 const getStatusStyle = (status?: string) => {
   switch (status?.toLowerCase()) {
@@ -56,6 +57,17 @@ const CustomerDashboard: React.FC = () => {
       setShopsLoading(true);
       setShopsError("");
 
+      // Wait for backend readiness.
+      const isReady = await waitForBackend();
+
+      if (cancelled) return;
+
+      if (!isReady) {
+        setShopsError("Printerly servers are taking longer than expected. Please try again.");
+        setShopsLoading(false);
+        return;
+      }
+
       const [data, err] = await safeAsync(
         fetchFn<ShopResponse>(`/customer/shoplist?latitude=${latitude}&longitude=${longitude}`, { method: "GET" }),
       );
@@ -67,6 +79,7 @@ const CustomerDashboard: React.FC = () => {
         setShopsLoading(false);
         return;
       }
+
       setShops(data.shops ?? []);
       setShopsLoading(false);
     }
@@ -218,8 +231,9 @@ const CustomerDashboard: React.FC = () => {
         {locationLoading || shopsLoading ? (
           <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-10">
             <span className="h-5 w-5 animate-spin rounded-full border-2 border-slate-200 border-t-indigo-600" />
+
             <p className="text-xs text-slate-500">
-              {locationLoading ? "Getting your location..." : "Finding nearby shops..."}
+              {locationLoading ? "Getting your location..." : "Connecting to Printerly and finding nearby shops..."}
             </p>
           </div>
         ) : error ? (

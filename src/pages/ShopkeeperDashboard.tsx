@@ -452,7 +452,7 @@ const ShopkeeperDashboard: React.FC = () => {
             <button
               type="button"
               onClick={() => setSeeQr(true)}
-              className="hover:cursor-pointer group inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-gradient-to-r from-blue-50 to-sky-50 px-4 py-2.5 text-xs font-semibold text-[#1557A6] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:from-blue-100 hover:to-sky-100 hover:shadow-md active:translate-y-0"
+              className="hover:cursor-pointer group inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-linear-to from-blue-50 to-sky-50 px-4 py-2.5 text-xs font-semibold text-[#1557A6] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:from-blue-100 hover:to-sky-100 hover:shadow-md active:translate-y-0"
             >
               <QrCode size={16} className="transition-transform duration-200 group-hover:scale-110" />
               View QR
@@ -469,7 +469,7 @@ const ShopkeeperDashboard: React.FC = () => {
               LEFT — ORDER LIST
           =================================================== */}
 
-          <aside className="flex w-[285px] shrink-0 flex-col border-r border-slate-200 bg-white">
+          <aside className="flex w-71.25 shrink-0 flex-col border-r border-slate-200 bg-white">
             {/* Search */}
 
             <div className="shrink-0 border-b border-slate-200 p-3">
