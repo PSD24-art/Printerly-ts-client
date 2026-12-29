@@ -16,8 +16,11 @@ const Navbar = () => {
     const isConfirmed = confirm("Do you really want to logout");
 
     if (!isConfirmed) {
+      setIsOpen(false);
       return;
     }
+
+    setIsOpen(false);
 
     try {
       await fetchFn("/auth/logout", {
@@ -112,10 +115,22 @@ const Navbar = () => {
           <div className="px-4 pt-2 pb-6 space-y-1">
             {user === null ? (
               <div className="pt-4 flex flex-col gap-3">
-                <Button variant="ghost" onClick={() => navigate("/login")}>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    navigate("/login");
+                    setIsOpen(false);
+                  }}
+                >
                   Login
                 </Button>
-                <Button onClick={() => navigate("register/customer")} variant="primary">
+                <Button
+                  onClick={() => {
+                    navigate("dashboard/customer");
+                    setIsOpen(false);
+                  }}
+                  variant="primary"
+                >
                   Find a Print Shop
                 </Button>
               </div>
