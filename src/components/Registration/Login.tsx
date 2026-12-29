@@ -105,7 +105,7 @@ const Login: React.FC = () => {
         <button
           type="submit"
           disabled={loading}
-          className={`w-full mt-6 inline-flex items-center justify-center px-5 py-3 text-sm font-semibold text-white rounded-xl shadow-sm transition-all hover:bg-indigo-700 active:scale-[0.98] focus:outline-none focus:ring-4 focus:ring-indigo-500/20 disabled:cursor-not-allowed ${!loading ? "bg-indigo-600" : "bg-indigo-400"}`}
+          className={`hover:cursor-pointer w-full mt-6 inline-flex items-center justify-center px-5 py-3 text-sm font-semibold text-white rounded-xl shadow-sm transition-all hover:bg-indigo-700 active:scale-[0.98] focus:outline-none focus:ring-4 focus:ring-indigo-500/20 disabled:cursor-not-allowed ${!loading ? "bg-indigo-600" : "bg-indigo-400"}`}
         >
           {loading ? "Logging You in.." : "Login"}
         </button>

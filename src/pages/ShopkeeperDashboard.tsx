@@ -12,7 +12,6 @@ import {
   ChevronRight,
   X,
   ExternalLink,
-  Check,
   XCircle,
   Mail,
   LoaderCircle,
@@ -20,6 +19,7 @@ import {
   KeyRound,
   RefreshCw,
   Copy,
+  Phone,
 } from "lucide-react";
 import {
   orderActionConfig,
@@ -196,9 +196,9 @@ const ShopkeeperDashboard: React.FC = () => {
 
     // Prevent invalid status transitions.
     if (
-      (action === "accepting" && currentStatus !== "pending") ||
+      // (action === "accepting" && currentStatus !== "pending") ||
       (action === "rejecting" && currentStatus !== "pending") ||
-      (action === "completing" && currentStatus !== "accepted")
+      (action === "completing" && currentStatus !== "pending")
     ) {
       return;
     }
@@ -354,10 +354,10 @@ const ShopkeeperDashboard: React.FC = () => {
 
     if (!query) return true;
 
-    const customerName =
-      typeof order.customer === "object" && order.customer !== null ? (order.customer.name ?? "") : "";
+    const customerName = order.customer.name || "";
+    const customerId = order._id.slice(-4) || "";
 
-    return customerName.toLowerCase().includes(query);
+    return customerName.toLowerCase().includes(query) || customerId.toLowerCase().includes(query);
   });
 
   useEffect(() => {
@@ -383,12 +383,12 @@ const ShopkeeperDashboard: React.FC = () => {
   return (
     <div className="h-[calc(100vh-60px)] overflow-hidden bg-[#f6f8fb]">
       <audio ref={orderSoundRef} src="/sounds/new-order.mp3" preload="auto" />
-      <main className="mx-auto flex h-full max-w-375 flex-col px-5 py-4 lg:px-6">
+      <main className="mx-auto flex h-full max-w-375 flex-col px-5 py-2 lg:px-6">
         {/* =====================================================
             COMPACT PAGE TOOLBAR
         ===================================================== */}
 
-        <div className="mb-4 flex shrink-0 items-center justify-between">
+        <div className="mb-3 flex shrink-0 items-center justify-between">
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-lg font-semibold tracking-tight text-slate-900">Orders</h1>
@@ -464,7 +464,7 @@ const ShopkeeperDashboard: React.FC = () => {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search orders..."
+                  placeholder="Search by ID or Name.."
                   className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-xs text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100"
                 />
               </div>
@@ -515,7 +515,7 @@ const ShopkeeperDashboard: React.FC = () => {
                   disabled={ordersLoading}
                   aria-label="Refresh orders"
                   title="Refresh orders"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-indigo-50 hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="hover:cursor-pointer flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-indigo-50 hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <RefreshCw size={14} className={ordersLoading ? "animate-spin" : ""} />
                 </button>
@@ -571,7 +571,7 @@ const ShopkeeperDashboard: React.FC = () => {
                               </p>
                             </div>
 
-                            <p className="mt-1.5 text-[10px] text-slate-400">#{order._id?.slice(-8)}</p>
+                            <p className="mt-1.5 text-[10px] text-slate-400">#{order._id?.slice(-4).toUpperCase()}</p>
 
                             <div className="mt-2 flex items-center gap-2">
                               <span className="text-[10px] capitalize text-slate-500">{order.status || "pending"}</span>
@@ -639,12 +639,12 @@ const ShopkeeperDashboard: React.FC = () => {
                       </div>
 
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
-                        <span>Order #{selectedOrder._id}</span>
+                        <span>Order #{selectedOrder._id.slice(-4).toUpperCase()}</span>
 
                         {typeof selectedOrder.customer === "object" && selectedOrder.customer?.email && (
                           <span className="flex items-center gap-1">
-                            <Mail size={12} />
-                            {selectedOrder.customer.email}
+                            <Phone size={12} />
+                            {selectedOrder.customer.mobile}
                           </span>
                         )}
                       </div>
@@ -652,13 +652,30 @@ const ShopkeeperDashboard: React.FC = () => {
 
                     {/* Order actions */}
                     <div className="flex shrink-0 flex-wrap items-center gap-2">
-                      {selectedOrder.status?.toLowerCase() === "accepted" ? (
+                      {selectedOrder.status?.toLowerCase() === "pending" ? (
                         <>
-                          <div className="hidden items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 sm:flex">
+                          {/* <div className="hidden items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 sm:flex">
                             <Check size={15} className="text-emerald-600" />
                             <span className="text-xs font-semibold text-emerald-700">Accepted</span>
-                          </div>
-
+                          </div> */}
+                          <button
+                            type="button"
+                            onClick={() => handleOrderAction("rejecting")}
+                            disabled={orderAction !== null}
+                            className="hover:cursor-pointer flex h-9 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            {orderAction === "rejecting" ? (
+                              <>
+                                <span className=" h-4 w-4 animate-spin rounded-full border-2 border-red-200 border-t-red-600" />
+                                Rejecting...
+                              </>
+                            ) : (
+                              <>
+                                <XCircle size={15} />
+                                Reject
+                              </>
+                            )}
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleOrderAction("completing")}
@@ -690,15 +707,15 @@ const ShopkeeperDashboard: React.FC = () => {
                         </div>
                       ) : (
                         <>
-                          <button
+                          {/* <button
                             type="button"
                             onClick={() => handleOrderAction("rejecting")}
                             disabled={orderAction !== null}
-                            className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="hover:cursor-pointer flex h-9 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             {orderAction === "rejecting" ? (
                               <>
-                                <span className="h-4 w-4 animate-spin rounded-full border-2 border-red-200 border-t-red-600" />
+                                <span className=" h-4 w-4 animate-spin rounded-full border-2 border-red-200 border-t-red-600" />
                                 Rejecting...
                               </>
                             ) : (
@@ -707,13 +724,13 @@ const ShopkeeperDashboard: React.FC = () => {
                                 Reject
                               </>
                             )}
-                          </button>
+                          </button> */}
 
-                          <button
+                          {/* <button
                             type="button"
                             onClick={() => handleOrderAction("accepting")}
                             disabled={orderAction !== null}
-                            className="flex h-9 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="hover:cursor-pointer flex h-9 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             {orderAction === "accepting" ? (
                               <>
@@ -726,7 +743,7 @@ const ShopkeeperDashboard: React.FC = () => {
                                 Accept Order
                               </>
                             )}
-                          </button>
+                          </button> */}
                         </>
                       )}
                     </div>
@@ -838,7 +855,9 @@ const ShopkeeperDashboard: React.FC = () => {
                 </div>
 
                 {/* Order ID */}
-                <p className="mt-3 text-[10px] font-medium text-slate-400">Order ID: #{selectedOrder._id?.slice(-8)}</p>
+                <p className="mt-3 text-[10px] font-medium text-slate-400">
+                  Order ID: #{selectedOrder._id?.slice(-4).toUpperCase()}
+                </p>
               </div>
               {/* Print settings */}
               <div className="border-b border-slate-200 p-4">
@@ -905,13 +924,13 @@ const ShopkeeperDashboard: React.FC = () => {
                         : "N/A"}
                     </span>
                   </div>
-
+                  {/* 
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-slate-500">Delivery</span>
                     <span className="text-xs font-semibold capitalize text-slate-800">
                       {selectedOrder.deliveryType || "N/A"}
                     </span>
-                  </div>
+                  </div> */}
 
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-slate-500">Payment</span>
@@ -931,7 +950,7 @@ const ShopkeeperDashboard: React.FC = () => {
                 {selectedOrder.otp && (
                   <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-3">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-blue-500">Customer pickup OTP</p>
-                    <p className="mt-1 text-xl font-extrabold tracking-[0.2em] text-blue-800">{selectedOrder.otp}</p>
+                    <p className="mt-1 text-xl font-bold tracking-[0.2em] text-blue-800">{selectedOrder.otp}</p>
                     <p className="mt-1 text-[10px] text-blue-600">Verify this code before handing over the order.</p>
                   </div>
                 )}
@@ -948,11 +967,21 @@ const ShopkeeperDashboard: React.FC = () => {
                 </p>
 
                 {typeof selectedOrder.customer === "object" && selectedOrder.customer?.email && (
-                  <p className="mt-1 truncate text-[11px] text-slate-500">{selectedOrder.customer.email}</p>
+                  <p className="mt-1 truncate text-[11px] text-slate-500">
+                    <span className="flex items-center gap-1">
+                      <Mail size={12} />
+                      {selectedOrder.customer.email}
+                    </span>
+                  </p>
                 )}
 
                 {typeof selectedOrder.customer === "object" && selectedOrder.customer?.mobile && (
-                  <p className="mt-1 truncate text-[11px] text-slate-500">Mob: {selectedOrder.customer.mobile}</p>
+                  <p className="mt-1 truncate text-[11px] text-slate-500">
+                    <span className="flex items-center gap-1">
+                      <Phone size={12} />
+                      {selectedOrder.customer.mobile}
+                    </span>
+                  </p>
                 )}
               </div>
             </aside>
@@ -1095,7 +1124,7 @@ const ShopkeeperDashboard: React.FC = () => {
                 </button>
 
                 <a
-                  href={`/api/shopkeeper/files/${selectedFile._id}`}
+                  href={`${import.meta.env.VITE_API_BASE_URL}/api/shopkeeper/files/${selectedFile._id}`}
                   target="_blank"
                   rel="noreferrer"
                   className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700"

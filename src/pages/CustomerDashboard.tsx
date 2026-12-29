@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, MapPin, Clock3, Store, ArrowRight, Package, RefreshCw } from "lucide-react";
+import { Search, MapPin, Clock3, Store, ArrowRight, Package, RefreshCw, KeyRound } from "lucide-react";
 
 import { useAppSelector } from "../hooks/hooks";
 import { useGeolocation } from "../utils/getGeoLocation";
@@ -184,7 +184,7 @@ const CustomerDashboard: React.FC = () => {
                   type="button"
                   onClick={() => setSearchQuery("")}
                   aria-label="Clear search"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-slate-400 hover:bg-slate-200"
+                  className="hover:cursor-pointer absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-slate-400 hover:bg-slate-200"
                 >
                   ×
                 </button>
@@ -231,7 +231,7 @@ const CustomerDashboard: React.FC = () => {
             <button
               type="button"
               onClick={getLocation}
-              className="mt-3 rounded-lg bg-amber-700 px-3 py-2 text-xs font-semibold text-white hover:bg-amber-800"
+              className="hover:cursor-pointer mt-3 rounded-lg bg-amber-700 px-3 py-2 text-xs font-semibold text-white hover:bg-amber-800"
             >
               Try again
             </button>
@@ -254,7 +254,7 @@ const CustomerDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
-                className="mt-3 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                className="hover:cursor-pointer mt-3 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
               >
                 Clear search
               </button>
@@ -315,7 +315,7 @@ const CustomerDashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => navigate(`/customer/shop/${shop._id}`)}
-                  className="mt-4 flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-700 active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-indigo-500/30 sm:mt-5 sm:rounded-xl sm:text-sm"
+                  className="hover:cursor-pointer mt-4 flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-700 active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-indigo-500/30 sm:mt-5 sm:rounded-xl sm:text-sm"
                 >
                   Place your order
                   <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
@@ -349,7 +349,7 @@ const CustomerDashboard: React.FC = () => {
                 onClick={refreshOrders}
                 disabled={ordersLoading}
                 aria-label="Refresh orders"
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 disabled:opacity-50"
+                className="hover:cursor-pointer flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 disabled:opacity-50"
               >
                 <RefreshCw size={14} className={ordersLoading ? "animate-spin" : ""} />
               </button>
@@ -357,7 +357,7 @@ const CustomerDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setOrdersExpanded((value) => !value)}
-                className="rounded-md px-1.5 py-1 text-xs font-medium text-indigo-600 hover:bg-indigo-50"
+                className="hover:cursor-pointer rounded-md px-1.5 py-1 text-xs font-medium text-indigo-600 hover:bg-indigo-50"
               >
                 {ordersExpanded ? "Hide" : "View"}
               </button>
@@ -401,7 +401,7 @@ const CustomerDashboard: React.FC = () => {
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <p className="truncate text-xs font-semibold text-slate-800 sm:text-sm">
-                              Order #{order._id.slice(-8)}
+                              Order #{order._id.slice(-4).toUpperCase()}
                             </p>
 
                             <p className="mt-1 truncate text-xs text-slate-500">
@@ -416,16 +416,36 @@ const CustomerDashboard: React.FC = () => {
                           </span>
                         </div>
 
-                        <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5">
+                        <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                          {/* Left: Price + Date */}
                           <div>
-                            <p className="text-[10px] text-slate-400 sm:text-xs">Order total</p>
-                            <p className="mt-0.5 text-sm font-semibold text-slate-900">₹{order.totalPrice ?? 0}</p>
-                          </div>
-                          {order.otp && <p className="bg-red-500 p-1 rounded-md text-white">OTP: {order.otp}</p>}
-                          {order.createdAt && (
-                            <p className="text-[10px] text-slate-400 sm:text-xs">
-                              {new Date(order.createdAt).toLocaleDateString("en-IN")}
+                            <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+                              <span>Order total</span>
+                              {order.createdAt && (
+                                <>
+                                  <span>•</span>
+                                  <time dateTime={new Date(order.createdAt).toISOString()}>
+                                    {new Date(order.createdAt).toLocaleDateString("en-IN", {
+                                      day: "numeric",
+                                      month: "short",
+                                      year: "numeric",
+                                    })}
+                                  </time>
+                                </>
+                              )}
+                            </div>
+                            <p className="mt-0.5 text-sm font-bold text-slate-900 sm:text-base">
+                              ₹{(order.totalPrice ?? 0).toLocaleString("en-IN")}
                             </p>
+                          </div>
+
+                          {/* Right Corner: OTP Badge */}
+                          {order.otp && (
+                            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 shadow-xs">
+                              <KeyRound size={13} className="shrink-0 text-blue-600" />
+                              <span className="font-medium text-blue-600/80">OTP</span>
+                              <span className="font-mono font-bold tracking-widest text-blue-900">{order.otp}</span>
+                            </span>
                           )}
                         </div>
                       </article>

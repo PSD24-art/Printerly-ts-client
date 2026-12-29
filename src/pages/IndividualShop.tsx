@@ -45,7 +45,7 @@ const ShopOrderPage: React.FC = () => {
     copies: 1,
     colorMode: "black_white",
     pageSize: "A4",
-    printSide: "double",
+    printSide: "single",
     binding: false,
     lamination: false,
   };

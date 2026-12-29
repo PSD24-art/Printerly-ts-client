@@ -21,7 +21,7 @@ const Button = ({ children, variant = "primary", className = "", ...props }: But
   };
 
   return (
-    <button className={`${baseStyles} ${variants[variant]} ${className}`} {...props}>
+    <button className={`hover:cursor-pointer ${baseStyles} ${variants[variant]} ${className}`} {...props}>
       {children}
     </button>
   );
