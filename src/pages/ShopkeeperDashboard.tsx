@@ -13,7 +13,6 @@ import {
   X,
   ExternalLink,
   XCircle,
-  Mail,
   LoaderCircle,
   QrCode,
   KeyRound,
