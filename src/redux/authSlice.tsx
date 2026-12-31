@@ -4,8 +4,9 @@ import safeAsync from "../utils/safeAsync";
 
 interface User {
   id: string;
+  name: string;
   role: "customer" | "shopkeeper" | "admin";
-  email: string;
+  mobile: number;
 }
 
 export const getCurrentUser = createAsyncThunk<User, void, { rejectValue: string }>(

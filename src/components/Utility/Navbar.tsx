@@ -20,8 +20,6 @@ const Navbar = () => {
       return;
     }
 
-    setIsOpen(false);
-
     try {
       await fetchFn("/auth/logout", {
         method: "POST",
@@ -29,6 +27,7 @@ const Navbar = () => {
       sessionStorage.removeItem("pendingOrder");
       dispatch(clearFiles());
       dispatch(logout());
+      setIsOpen(false);
       navigate("/home");
     } catch (error) {
       console.log("Logout failed:", error);
@@ -42,7 +41,7 @@ const Navbar = () => {
       <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16 ">
           {/* Logo */}
-          <div onClick={() => navigate("/home")} className="flex-shrink-0 flex items-center gap-2 cursor-pointer group">
+          <div onClick={() => navigate("/home")} className="shrink-0 flex items-center gap-2 cursor-pointer group">
             <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center shadow-sm group-hover:bg-indigo-700 transition-colors">
               <img src="/printerlyCircle.png" alt="Printerly Logo" />
             </div>

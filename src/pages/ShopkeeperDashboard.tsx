@@ -979,15 +979,6 @@ const ShopkeeperDashboard: React.FC = () => {
                     : "Customer"}
                 </p>
 
-                {typeof selectedOrder.customer === "object" && selectedOrder.customer?.email && (
-                  <p className="mt-1 truncate text-[11px] text-slate-500">
-                    <span className="flex items-center gap-1">
-                      <Mail size={12} />
-                      {selectedOrder.customer.email}
-                    </span>
-                  </p>
-                )}
-
                 {typeof selectedOrder.customer === "object" && selectedOrder.customer?.mobile && (
                   <p className="mt-1 truncate text-[11px] text-slate-500">
                     <span className="flex items-center gap-1">

@@ -146,7 +146,7 @@ const ShopOrderPage: React.FC = () => {
   }, [selectedFiles, shop]);
 
   const totalPages = useMemo(() => selectedFiles.reduce((total, item) => total + item.pages, 0), [selectedFiles]);
-
+  console.log("filePriceBreakdowns:", filePriceBreakdowns);
   const totalPrice = useMemo(
     () => filePriceBreakdowns.reduce((total, item) => total + item.price.totalPrice, 0),
     [filePriceBreakdowns],
@@ -423,7 +423,7 @@ const ShopOrderPage: React.FC = () => {
         {/* Back navigation */}
         <button
           type="button"
-          onClick={() => navigate(-1)}
+          onClick={() => navigate("/dashboard/customer")}
           className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-indigo-600"
         >
           <ArrowLeft size={16} />

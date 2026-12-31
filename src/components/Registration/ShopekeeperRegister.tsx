@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import { fetchFn } from "../../utils/fetchFn";
 import { useGeolocation } from "../../utils/getGeoLocation";
 import safeAsync from "../../utils/safeAsync";
+import { useDialog } from "../../Context/DialogueContext";
+import { useNavigate } from "react-router-dom";
 
 type LocationType = {
   type: "Point";
@@ -19,7 +21,7 @@ type FormErrors = Record<string, string>;
 
 const ShopkeeperRegister: React.FC = () => {
   const { latitude, longitude, error, locationLoading, getLocation } = useGeolocation();
-
+  const { alert, danger } = useDialog();
   // Personal details
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -32,7 +34,7 @@ const ShopkeeperRegister: React.FC = () => {
   const [services, setServices] = useState("");
   const [address, setAddress] = useState("");
   const [locationUrl, setLocationUrl] = useState("");
-
+  const navigate = useNavigate();
   // Pricing
   const [pricing, setPricing] = useState<PricingType>({
     blackAndWhite: 0,
@@ -207,12 +209,14 @@ const ShopkeeperRegister: React.FC = () => {
 
       if (err !== null) {
         console.error("Shop registration failed:", err);
-        alert("Unable to register shop. Please try again.");
+        danger({ title: "Unable to register shop", message: err.message });
         return;
       }
 
-      console.log("Shopkeeper registered successfully:", data);
-      alert("Registration successful!");
+      console.log("Success", data);
+
+      alert({ title: "Registration successful!", message: "Continue to Your dashboard.." });
+      navigate("/dashboard/shopkeeper");
     } finally {
       setLoading(false);
     }

@@ -170,7 +170,7 @@ const CustomerDashboard: React.FC = () => {
           <p className="text-xs font-medium text-indigo-600 sm:text-sm">Customer Dashboard</p>
 
           <h1 className="mt-1 wrap-break text-lg font-semibold tracking-tight text-slate-900 sm:text-2xl lg:text-3xl">
-            Welcome, {user?.email || "Customer"}
+            Welcome, {user?.name || "Customer"}
           </h1>
 
           <p className="mt-1.5 max-w-2xl text-xs leading-5 text-slate-500 sm:text-sm sm:leading-6">

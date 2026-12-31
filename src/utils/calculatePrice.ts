@@ -15,6 +15,7 @@ export interface ShopPricing {
 }
 function calculatePrice(totalPages: number, config: PrintConfig, pricing: ShopPricing) {
   const printRate = config.colorMode === "color" ? pricing.colorPrint : pricing.blackAndWhite;
+  console.log("PrintCnfi.colorRate", pricing.colorPrint);
   const printableSheets = config.printSide === "double" ? Math.ceil(totalPages / 2) : totalPages;
 
   const printingCost = printableSheets * printRate * config.copies;
